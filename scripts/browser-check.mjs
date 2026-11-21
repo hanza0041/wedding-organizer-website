@@ -323,6 +323,7 @@ try {
   const csv = await bride.evaluate('window.__financeCsv');
   await bride.evaluate('URL.createObjectURL=window.__financeOriginalCreateURL');
   assert.ok(csv.includes('ค่าใช้จ่าย QA ชั่วคราว')); assert.ok(csv.includes('200.25')); assert.ok(csv.includes('50.25')); assert.ok(csv.includes('150.00'));
+  assert.ok(await bride.evaluate('!!document.querySelector(\'a[href="/api/documents/finance"]\')'), 'finance page links the PDF document');
   await bride.click(`[data-action="reverse-finance"][data-id="${temporaryPayment}"]`);
   await bride.click('[data-modal-action="reverse-finance"]');
   await bride.until('!document.querySelector("dialog").open && document.querySelector("#finance-paid").textContent.includes("1,000.50")');
@@ -499,7 +500,18 @@ try {
   await bride.evaluate('document.querySelector("#x-record-timeline").requestSubmit()');
   await bride.until('!document.querySelector("dialog").open && document.querySelector(".workspace-list").textContent.includes("พิธีเช้า QA")');
   await bride.click('[data-action="x-shift"]'); await bride.fill('#x-minutes', '20'); await bride.evaluate('document.querySelector("#x-shift").requestSubmit()');
-  await bride.until('!document.querySelector("dialog").open && document.querySelector(".workspace-list").textContent.includes("08:20")'); await bride.screenshot('day-timeline.png');
+  await bride.until('!document.querySelector("dialog").open && document.querySelector(".workspace-list").textContent.includes("08:20")');
+  // Day-of quick controls: one-tap status changes and ±15 minute moves for the checker at the venue.
+  await bride.click('[data-action="x-timeline-status"][data-value="active"]');
+  await bride.until('!!document.querySelector(".timeline-active") && document.querySelector(".workspace-summary").textContent.includes("กำลังทำ 1")');
+  await bride.click('[data-action="x-quick-shift"][data-value="15"]');
+  await bride.until('document.querySelector(".workspace-list").textContent.includes("08:35")');
+  await bride.click('[data-action="x-quick-shift"][data-value="-15"]');
+  await bride.until('document.querySelector(".workspace-list").textContent.includes("08:20")');
+  await bride.click('[data-action="x-timeline-status"][data-value="done"]');
+  await bride.until('!!document.querySelector(".timeline-done") && document.querySelector(".workspace-summary").textContent.includes("เสร็จ 1")');
+  assert.ok(await bride.evaluate('!!document.querySelector(\'a[href="/api/documents/timeline"]\')'), 'timeline page links the PDF document');
+  await bride.screenshot('day-timeline.png');
   await bride.click('[data-action="x-tab"][data-id="photos"]');
   await bride.evaluate(`(() => { const dt=new DataTransfer();dt.items.add(new File(['Total 1200 Deposit 300'],'quote.txt',{type:'text/plain'}));document.querySelector('#x-upload-file').files=dt.files;document.querySelector('#x-upload-file').dispatchEvent(new Event('change',{bubbles:true})); })()`);
   await bride.evaluate('window.__qaReloadButton=document.querySelector("[data-action=x-reload]")');
@@ -614,6 +626,13 @@ try {
   await bride.fill('#x-g-follow-log textarea[name=note]', 'โทรยืนยัน QA');
   await bride.evaluate('document.querySelector("#x-g-follow-log").requestSubmit()');
   await bride.until('!document.querySelector("dialog").open && document.querySelector(".followup-queue").textContent.includes("โทรยืนยัน QA")');
+  // Follow-up search narrows the queue without leaving the page.
+  await bride.fill('#x-g-follow-search input[name=search]', 'ZZZ-ไม่เจอ-QA'); await bride.evaluate('document.querySelector("#x-g-follow-search").requestSubmit()');
+  await bride.until('document.querySelector(".followup-queue").textContent.includes("ไม่มีแขกค้างในตัวกรองนี้")');
+  await bride.fill('#x-g-follow-search input[name=search]', 'ครอบครัวใหม่ QA'); await bride.evaluate('document.querySelector("#x-g-follow-search").requestSubmit()');
+  await bride.until('document.querySelectorAll(".followup-row").length === 1 && document.querySelector(".followup-queue").textContent.includes("ครอบครัวใหม่ QA")');
+  await bride.fill('#x-g-follow-search input[name=search]', ''); await bride.evaluate('document.querySelector("#x-g-follow-search").requestSubmit()');
+  await bride.until('document.querySelectorAll(".followup-row").length >= 1 && document.querySelector(".followup-queue").textContent.includes("ครอบครัวใหม่ QA")');
   await bride.screenshot('guest-followups.png');
   // Quick-answer UX: dense grid rows with one-tap RSVP buttons beside each guest.
   const queueShape = await bride.evaluate(`(() => {
@@ -662,6 +681,9 @@ try {
   await receptionist.until('document.querySelector("dialog").open && !!document.querySelector("#g-arrive-count")'); await receptionist.fill('#g-arrive-count', '1'); await receptionist.evaluate('document.querySelector("#x-g-arrive").requestSubmit()');
   await receptionist.until('!document.querySelector("dialog").open && document.querySelector(".workspace-list").textContent.includes("มาถึง 1/3")');
   assert.ok(await receptionist.evaluate('document.documentElement.scrollWidth <= innerWidth')); await receptionist.screenshot('reception-partial-mobile.png');
+  assert.ok(await receptionist.evaluate('!!document.querySelector("[data-action=x-g-arrive-plus]") && !!document.querySelector("[data-action=x-g-arrive-all]")'), 'quick check-in buttons render for a partially arrived group');
+  await receptionist.click('[data-action="x-g-arrive-plus"]'); await receptionist.until('document.querySelector(".workspace-list").textContent.includes("มาถึง 2/3")');
+  await receptionist.screenshot('reception-quick-checkin.png');
   await receptionist.click('[data-action="x-g-camera-start"]');
   await receptionist.until('!!document.querySelector("#g-scanner")?.srcObject && document.querySelector("#g-scanner").readyState >= 2');
   await receptionist.click('[data-action="x-g-camera-stop"]'); await receptionist.until('!document.querySelector("#g-scanner")?.srcObject');
@@ -702,6 +724,17 @@ try {
   await bride.click('[data-action=x-o-history-view]'); await bride.until('!!document.querySelector("dialog .schedule-table")'); await bride.click('[data-modal-action=close]');
   await bride.click('[data-action="x-tab"][data-id="vendors"]'); await bride.click('[data-action=x-new][data-id=vendors]'); await bride.fill('#x-name', 'ช่างภาพ Ops');
   await bride.evaluate('document.querySelector("#x-status").value="booked";document.querySelector("#x-record-vendors").requestSubmit()'); await bride.until('!document.querySelector("dialog").open && document.querySelector(".schedule-table").textContent.includes("ช่างภาพ Ops")');
+  // Vendors are grouped by status and move forward with one tap: สนใจ → ติดต่อแล้ว → ได้ราคาแล้ว → จองแล้ว.
+  await bride.click('[data-action=x-new][data-id=vendors]'); await bride.fill('#x-name', 'QA สถานะเร็ว');
+  await bride.evaluate('document.querySelector("#x-record-vendors").requestSubmit()');
+  await bride.until('!document.querySelector("dialog").open && document.querySelector(".workspace-panel").textContent.includes("QA สถานะเร็ว")');
+  assert.ok(await bride.evaluate('document.querySelector(".vendor-group")?.textContent.includes("จองแล้ว")'), 'booked vendors are grouped first');
+  await bride.click('[data-action="x-vendor-status"][data-value="contacted"]');
+  await bride.until('document.querySelector(".workspace-summary").textContent.includes("ติดต่อแล้ว 1")');
+  await bride.click('[data-action="x-vendor-status"][data-value="quoted"]');
+  await bride.until('document.querySelector(".workspace-summary").textContent.includes("ได้ราคา 1")');
+  assert.ok(await bride.evaluate('!!document.querySelector(\'a[href="/api/documents/vendors"]\')'), 'vendor page links the PDF document');
+  await bride.screenshot('vendor-status-groups.png');
   await bride.click('[data-action="x-tab"][data-id="portals"]'); await bride.until('!!document.querySelector("[data-action=x-o-portal-new]")'); await bride.click('[data-action=x-o-portal-new]');
   await bride.fill('#x-o-portal input[name=title]', 'กำหนดการช่างภาพ Ops'); await bride.fill('#x-o-portal input[name=contactName]', 'ผู้ประสานงาน Ops');
   await bride.evaluate('document.querySelector(' + JSON.stringify('#x-o-portal input[name=taskIds][value="' + secondOpsId + '"]') + ').checked=true;document.querySelector("#x-o-portal input[name=fileIds]").checked=true;document.querySelector("#x-o-portal").requestSubmit()');
@@ -714,7 +747,7 @@ try {
   await bride.fill('#task-title', 'ส่งยอดอาหาร Ops รุ่นใหม่'); await bride.evaluate('document.querySelector("#task-form").requestSubmit()'); await bride.until('!document.querySelector("dialog").open');
   await vendor.click('[data-action=x-o-vendor-reload]'); await vendor.until('!document.querySelector("[data-action=x-o-vendor-ack]").disabled && document.querySelector(".public-event").textContent.includes("รุ่นใหม่")');
   await vendor.click('[data-action=x-o-vendor-ack]'); await vendor.until('document.querySelector("[data-action=x-o-vendor-ack]").disabled'); await vendor.screenshot('supplier-acknowledgement-mobile.png');
-  await bride.click('[data-action="nav"][data-id="readiness"]'); await bride.until('!!document.querySelector(".ops-cards")'); assert.ok(await bride.evaluate('document.querySelector(".workspace-panel").textContent.includes("ส่งยอดอาหาร Ops รุ่นใหม่")')); await bride.screenshot('readiness-dashboard.png');
+  await bride.click('[data-action="nav"][data-id="readiness"]'); await bride.until('!!document.querySelector(".ops-cards")'); assert.ok(await bride.evaluate('document.querySelector(".workspace-panel").textContent.includes("ส่งยอดอาหาร Ops รุ่นใหม่")')); assert.ok(await bride.evaluate('!!document.querySelector(\'a[href="/api/documents/readiness"]\')'), 'readiness page links the PDF document'); await bride.screenshot('readiness-dashboard.png');
   await bride.click('[data-action=x-o-jump][data-id=calendar]'); await bride.until('!!document.querySelector(".calendar-grid")');
   await bride.click('[data-action="nav"][data-id="readiness"]'); await bride.until('!!document.querySelector(".ops-cards")');
   await bride.cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
@@ -722,6 +755,15 @@ try {
   await bride.cmd('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1150, deviceScaleFactor: 1, mobile: false });
   await bride.click('[data-action="nav"][data-id="workspace"]'); await bride.click('[data-action="x-tab"][data-id="daypack"]');
   const offlineHtml = await bride.evaluate('fetch("/api/operations/daypack?download=1").then(r=>r.text())'); assert.ok(offlineHtml.includes('ส่งยอดอาหาร Ops รุ่นใหม่')); assert.ok(!offlineHtml.includes('wedding_session'));
+  // Every export shares one document theme, summary boxes and a save-as-PDF button.
+  for (const kind of ['guests', 'catering', 'followups', 'timeline', 'vendors', 'finance', 'readiness']) {
+    const doc = await bride.evaluate(`fetch("/api/documents/${kind}").then(async r => ({ status: r.status, text: await r.text() }))`);
+    assert.equal(doc.status, 200, `documents/${kind}`);
+    assert.ok(doc.text.includes('พิมพ์ / บันทึกเป็น PDF') && doc.text.includes('doc-summary') && doc.text.includes('--status-success:#17603b'), `documents/${kind} uses the shared theme`);
+    assert.ok(!doc.text.includes('wedding_session') && !doc.text.includes('<script'), `documents/${kind} stays standalone`);
+  }
+  assert.ok((await bride.evaluate('fetch("/api/documents/guests").then(r=>r.text())')).includes('ครอบครัวใหม่ QA'), 'guests document lists current RSVP data');
+  assert.equal(await bride.evaluate('fetch("/api/documents/missing").then(r=>r.status)'), 404);
   const offlineFile = join(directory, 'day-pack.html'); writeFileSync(offlineFile, offlineHtml);
   const offline = await tab(pathToFileURL(offlineFile).href, 1440, 1150, '!!document.querySelector("h1")?.textContent.includes("ชุดเอกสารวันงาน")');
   assert.equal(await offline.evaluate('document.querySelectorAll("script[src],link[href],img[src]").length'), 0); await offline.screenshot('offline-day-pack.png');

@@ -16,6 +16,7 @@ const tones = {
   gift: { thanked: 'success', pending: 'warning' },
   history: { created: 'info', updated: 'info', deleted: 'neutral', restored: 'success', checkin: 'success', undo: 'info', acknowledged: 'success', revoked: 'neutral' },
   checkin: { complete: 'success', partial: 'info', waiting: 'warning', declined: 'neutral' },
+  seating: { open: 'success', full: 'info' },
   role: { owner: 'accent', coordinator: 'info', guest_manager: 'accent', checkin: 'info' },
 };
 export const statusTone = (domain, value) => Object.hasOwn(tones, domain) && Object.hasOwn(tones[domain], value) ? tones[domain][value] : 'neutral';

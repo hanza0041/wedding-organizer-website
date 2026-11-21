@@ -265,7 +265,7 @@ input::placeholder, textarea::placeholder { color: #737373; opacity: 1; }
 /* Follow-up queue: one dense row per guest with one-tap RSVP answers, tel/mail links and history. */
 .followup-queue{display:grid;gap:10px;margin-top:14px}
 .followup-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto minmax(0,1fr);gap:4px 16px;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:12px 16px}
-.followup-row-due{border-color:var(--gold);background:#fffbf2}
+.followup-row-due{border-color:var(--orange);background:#fffbf2;border-left-width:4px}
 .followup-row h3{font-size:15px;margin:0}
 .followup-meta{font-size:12px;color:var(--muted);margin:4px 0 0}
 .followup-contact{display:grid;gap:2px;font-size:13px;min-width:0}
@@ -284,3 +284,8 @@ input::placeholder, textarea::placeholder { color: #737373; opacity: 1; }
 .followup-actions summary{cursor:pointer;font-size:12px;color:var(--muted)}
 .followup-actions details p{font-size:12px;margin:6px 0 0}
 @media(max-width:900px){.followup-row{grid-template-columns:1fr}.followup-row-due{border-left-width:4px}}
+.vendor-group{display:flex;align-items:center;gap:8px;margin:22px 0 6px}
+.vendor-actions{display:flex;flex-wrap:wrap;gap:6px}
+.vendor-actions .btn{font-size:12px;padding:6px 10px;white-space:nowrap}
+.checkin-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.checkin-actions .btn{padding:8px 14px;font-size:13px;flex:0 0 auto}
