@@ -9,11 +9,34 @@ services:
       HOST: 0.0.0.0
       PORT: 3001
       DB_PATH: /app/data/wedding.sqlite
+      LINE_CHANNEL_ACCESS_TOKEN: ${LINE_CHANNEL_ACCESS_TOKEN:-}
+      LINE_CHANNEL_SECRET: ${LINE_CHANNEL_SECRET:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_DOCKER_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3:latest}
+      OLLAMA_TIMEOUT_MS: ${OLLAMA_TIMEOUT_MS:-180000}
+      APP_SECRET: ${APP_SECRET:-}
+      BACKUP_ADMIN_KEY: ${BACKUP_ADMIN_KEY:-}
+      BACKUP_AUTO: ${BACKUP_AUTO:-true}
+      BACKUP_OFFSITE_ENABLED: ${BACKUP_OFFSITE_ENABLED:-false}
+      BACKUP_OFFSITE_MODE: ${BACKUP_OFFSITE_MODE:-directory}
+      BACKUP_OFFSITE_DIR: ${BACKUP_OFFSITE_DIR:-}
+      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
+      BACKUP_OFFSITE_URL: ${BACKUP_OFFSITE_URL:-}
+      BACKUP_OFFSITE_USERNAME: ${BACKUP_OFFSITE_USERNAME:-}
+      BACKUP_OFFSITE_PASSWORD: ${BACKUP_OFFSITE_PASSWORD:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-primary}
+    extra_hosts:
+      - host.docker.internal:host-gateway
     ports:
       - "127.0.0.1:${PORT:-3001}:3001"
     volumes:
-      - wedding-data:/app/data
+      - ${DATA_DIR:-./data}:/app/data
       - ./backups:/app/backups
+      - ${BACKUP_OFFSITE_HOST_DIR:-./offsite-staging}:/app/offsite
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
@@ -42,16 +65,3 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-  # Explicit one-time copy from the old local database into an EMPTY Docker volume.
-  import-local:
-    image: everafter-local
-    build: .
-    profiles: [tools]
-    environment:
-      DB_PATH: /app/data/wedding.sqlite
-    volumes:
-      - wedding-data:/app/data
-      - ./data:/source:ro
-    command: [node, scripts/backup.mjs, /source/wedding.sqlite, /app/data/wedding.sqlite]
-volumes:
-  wedding-data:

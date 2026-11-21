@@ -1,11 +1,15 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertLocalApp, openQuickTunnel } from './quick-tunnel.mjs';
+import { backgroundTunnel } from './background-tunnel.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 try { process.loadEnvFile(join(root, '.env')); } catch (err) { if (err.code !== 'ENOENT') throw err; }
-const command = process.argv[2] || 'help';
+const requestedCommand = process.argv[2] || 'help';
+const command = requestedCommand.replace(/-worker$/, '');
+const worker = requestedCommand.endsWith('-worker');
 const port = Number(process.env.PORT || 3001);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be an integer between 1 and 65535');
 const host = process.env.HOST || '127.0.0.1';
@@ -19,6 +23,12 @@ function stop(code = 0) {
   setTimeout(() => process.exit(code), 500);
 }
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => stop());
+if (worker) {
+  const request = join(root, '.cloudflared', `stop-${process.pid}`);
+  setInterval(() => {
+    if (existsSync(request)) { unlinkSync(request); stop(); }
+  }, 100).unref();
+}
 function start(executable, args, env = process.env) {
   const child = spawn(executable, args, { cwd: root, stdio: 'inherit', env, windowsHide: true });
   children.add(child);
@@ -37,9 +47,19 @@ async function ready(child) {
 const required = name => { if (!process.env[name]) throw new Error(`Set ${name} in .env first (see README.md).`); return process.env[name]; };
 
 try {
-  if (command === 'help') {
-    console.log(`ever after. — shared wedding planner\n\nmake server         Run local server (Node.js 24+)\nmake dev            Watch files and restart server\nmake test           Test persistence, sharing and API access\nmake share          Server + Cloudflare Quick Tunnel (random URL)\nmake tunnel         Server + fixed URL (token or named-tunnel config)\n\nOptional locally-managed setup:\nmake tunnel-login   Authenticate cloudflared\nmake tunnel-create  Create TUNNEL_NAME from .env\nmake tunnel-config  Write config from TUNNEL_ID, TUNNEL_HOSTNAME, TUNNEL_CREDENTIALS\nmake tunnel-dns     Route TUNNEL_HOSTNAME to TUNNEL_ID\n\nConfigure .env and read README.md for a permanent URL.\nNo make? Run node scripts/run.mjs <command> instead.`);
-    console.log('\nFinance & Docker:\nmake backup         Snapshot the local SQLite database\nmake docker-up      Start app + persistent SQLite volume\nmake docker-import  Copy native database into an empty Docker volume\nmake docker-backup  Save Docker database snapshot to backups/\nmake docker-down    Stop containers, preserve database volume\nmake docker-tunnel  Docker app + fixed-hostname tunnel\nmake docker-check   Test backup and container recreation in an isolated project');
+  if (['quick', 'named', 'tunnel-stop', 'tunnel-status'].includes(command) && !worker) {
+    const hostname = process.env.TUNNEL_HOSTNAME || (existsSync(config)
+      ? readFileSync(config, 'utf8').match(/^\s*-?\s*hostname:\s*["']?([a-z0-9.-]+)/im)?.[1] : undefined);
+    const sharePath = process.env.SHARE_PATH || '';
+    await backgroundTunnel({ root, command, origin, hostname, sharePath,
+      onConnected: async ({ url }) => {
+        const { sendShareToLine } = await import('./share-line.mjs');
+        await sendShareToLine({ url, sharePath, dbPath: process.env.DB_PATH || resolve(root, process.env.DATA_DIR || 'data', 'wedding.sqlite') });
+      } });
+  } else if (command === 'help') {
+    console.log('Docker Compose lifecycle (Docker Desktop + Node.js 24+):\nmake env            Create .env if missing; preserve existing settings\nmake start          Build and start app in background; create .env if missing\nmake stop           Stop containers; preserve shared database files\nmake logs           Follow last 100 log lines from app and tunnel\n');
+    console.log(`ever after. — shared wedding planner\n\nmake server         Run local server (Node.js 24+)\nmake dev            Watch files and restart server\nmake test           Test persistence, sharing and API access\nmake share          Background Quick Tunnel + URL; start the app first; sends link to the connected LINE group\nmake tunnel         Background fixed URL tunnel; start server if needed\nmake tunnel-status  Show background tunnel status and URL\nmake tunnel-stop    Stop background tunnel and its owned server\n\nOptional locally-managed setup:\nmake tunnel-login   Authenticate cloudflared\nmake tunnel-create  Create TUNNEL_NAME from .env\nmake tunnel-config  Write config from TUNNEL_ID, TUNNEL_HOSTNAME, TUNNEL_CREDENTIALS\nmake tunnel-dns     Route TUNNEL_HOSTNAME to TUNNEL_ID\n\nConfigure .env and read README.md for a permanent URL.\nNo make? Run node scripts/run.mjs <command> instead.`);
+    console.log('\nFinance & Docker:\nmake backup         Snapshot the local SQLite database\nmake docker-up      Start app + shared SQLite data directory\nmake docker-backup  Save Docker database snapshot to backups/\nmake docker-down    Stop containers, preserve shared database files\nmake docker-tunnel  Docker app + fixed-hostname tunnel\nmake docker-check   Test backup and container recreation in an isolated project');
   } else if (command === 'configure') {
     const tunnel = required('TUNNEL_ID');
     const hostname = required('TUNNEL_HOSTNAME');
@@ -55,21 +75,29 @@ try {
     start('cloudflared', ['tunnel', 'create', required('TUNNEL_NAME')]);
   } else if (command === 'dns') {
     start('cloudflared', ['tunnel', 'route', 'dns', required('TUNNEL_ID'), required('TUNNEL_HOSTNAME')]);
-  } else if (['server', 'quick', 'named'].includes(command)) {
+  } else if (command === 'quick') {
+    await openQuickTunnel({ origin, env: process.env, start });
+  } else if (['server', 'named'].includes(command)) {
     const env = { ...process.env };
     if (command === 'named' && !env.CLOUDFLARE_TUNNEL_TOKEN && !existsSync(config)) throw new Error('Set CLOUDFLARE_TUNNEL_TOKEN in .env or run make tunnel-config first.');
+    let existingApp = false;
+    if (command === 'named') {
+      try {
+        await assertLocalApp({ origin });
+        existingApp = true;
+      } catch {}
+    }
     // Do not attach to an unknown process or expose a different app using the port.
-    try {
-      await fetch(`${origin}/api/health`, { signal: AbortSignal.timeout(500) });
-      throw new Error(`Port ${port} already has a server. Stop it before running make ${command}.`);
-    } catch (err) { if (err.message.includes('already has')) throw err; }
-    const server = start(process.execPath, [join(root, 'server.mjs')]);
-    await ready(server);
-    console.log(`Local: ${origin} — press Ctrl+C to stop all started processes.`);
-    if (command === 'quick') {
-      console.log('Quick Tunnel assigns a new URL on every start. For a fixed URL use make tunnel.');
-      start('cloudflared', ['tunnel', '--no-autoupdate', '--url', origin]);
-    } else if (command === 'named') {
+    if (!existingApp) {
+      try {
+        await fetch(`${origin}/api/health`, { signal: AbortSignal.timeout(500) });
+        throw new Error(`Port ${port} already has a server. Stop it before running make ${command}.`);
+      } catch (err) { if (err.message.includes('already has')) throw err; }
+      const server = start(process.execPath, [join(root, 'server.mjs')]);
+      await ready(server);
+    }
+    console.log(`Local: ${origin}${worker ? ' — background tunnel worker.' : ' — press Ctrl+C to stop all started processes.'}`);
+    if (command === 'named') {
       if (env.CLOUDFLARE_TUNNEL_TOKEN) {
         // cloudflared reads TUNNEL_TOKEN from the environment; secrets never enter command arguments.
         env.TUNNEL_TOKEN = env.CLOUDFLARE_TUNNEL_TOKEN;

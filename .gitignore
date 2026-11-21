@@ -1,5 +1,6 @@
 data/
 backups/
+offsite-staging/
 .env
 .cloudflared/
 node_modules/

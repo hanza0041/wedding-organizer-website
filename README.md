@@ -4,17 +4,67 @@
 
 เว็บภาษาไทยสำหรับคู่บ่าวสาววางแผนงานแต่งร่วมกัน คุยแยกเรื่อง มีข้อสรุป เช็กลิสต์ และตารางนัดหมาย ดีไซน์สีลาเวนเดอร์ รองรับมือถือ
 
+## ฟีเจอร์เพิ่มเติมแบบรักษาข้อมูลเดิม
+
+เพิ่มบัญชีและกู้คืนแผน รายชื่อแขก/RSVP ผังที่นั่ง กำหนดการ เช็กอิน QR ซอง/ของขวัญ ภาพจากแขก สิทธิ์สมาชิก สำรองอัตโนมัติ Google Calendar และเครื่องมือ AI เพิ่มเติม เปิดผ่านเมนู **จัดการงานและแขก** ดู[คู่มือฟีเจอร์ใหม่และการอัปเกรด](docs/features-v2.md)
+
+สถานะการจ่ายเงินแยกเป็นยังไม่จ่าย มัดจำ บางส่วน และครบ พร้อมสถานะงาน/บริการเรียบร้อยแยกต่างหาก ข้อมูลเดิมยังเก็บตัวเลขเดิมทั้งหมด
+
+เมนู **การ์ดเชิญออนไลน์** ใช้บันทึก URL การ์ดที่เปิดบนอีกเซิร์ฟเวอร์ กดเปิด/แชร์ลิงก์ได้ และแสดงปุ่มเปิดการ์ดในหน้าเชิญแขก/RSVP เดิม ดู[วิธีเชื่อมการ์ดเชิญ](docs/features-v2.md#เชื่อมการ์ดเชิญออนไลน์จากอีกเซิร์ฟเวอร์)
+
+เพิ่มเครื่องมือ **นำเข้า/ส่งออกแขก**, **สรุปอาหาร**, **ติดตาม RSVP** และเมนู **เช็กอินหน้างาน** พร้อมสิทธิ์ทีมต้อนรับ รวมถึงลิงก์การ์ดส่วนตัวที่พากลับมาตอบรับข้อมูลชุดเดิม ดู[วิธีใช้งานทั้ง 5 ฟีเจอร์](docs/guest-workflows.md)
+
+เพิ่ม **ความพร้อมวันงาน**, **ชุดเอกสารออฟไลน์**, **ผู้ช่วยและเงื่อนไขงาน**, **ประวัติ/ถังขยะ**, **หน้ารับงานผู้ให้บริการ** และระบบสำรองเข้ารหัสที่เตรียมไว้ตั้งปลายทางภายหลัง ดู[คู่มือการใช้งานและตั้งสำรองนอกเครื่อง](docs/operations.md) ระบบยังไม่ส่งสำเนาออกจนกว่าจะตั้งปลายทางและเปิดใช้งาน
+
+## เริ่มใช้งานตามลำดับ
+
+1. เปิดเว็บและสร้างแผนด้วยชื่อและวันแต่งงาน แล้วส่งลิงก์เชิญให้คู่ของคุณ
+2. เปิด **เริ่มจากตรงไหน** เพื่อดู 5 ขั้นตอน ตั้งแต่งบและจำนวนแขก จนถึงกำหนดการวันงาน
+3. เปิด **งานที่ต้องทำ** เริ่มจากเลขน้อยก่อน และแก้ลำดับให้ตรงกับแผนจริง
+4. เปิดแต่ละงานเพื่อเลือกผู้รับผิดชอบ วัน เวลา และเวลาเตือน
+5. เปิด **ปฏิทินและนัดหมาย** เพื่อตรวจตาราง เพิ่มงานใน Google Calendar หรือดาวน์โหลด `.ics` พร้อมเวลาเตือน
+6. เปิด **แจ้งเตือน LINE** เพื่อเชื่อมต่อแชตส่วนตัวหรือกลุ่ม และเปิดสรุปงาน 7 วันทุกวันเวลา **08:00 น. เวลาไทย**
+
+ตั้งค่า LINE ครั้งแรกตาม[คู่มือทีละขั้น](docs/line-reminders.md) ต้องใช้ LINE Official Account และ Messaging API พร้อม `LINE_CHANNEL_ACCESS_TOKEN` และ `LINE_CHANNEL_SECRET` บนเซิร์ฟเวอร์ การส่งสรุปไม่ต้องเปิดหน้าเว็บค้างไว้ แต่เครื่องเซิร์ฟเวอร์ต้องเปิดและต่ออินเทอร์เน็ต
+
+การเพิ่มปฏิทินด้วยลิงก์หรือไฟล์ `.ics` เป็นสำเนา ต้องเพิ่มใหม่เมื่อแก้งาน หากต้องการซิงก์งานอัตโนมัติ ให้เชื่อมต่อใน **จัดการงานและแขก → Google Calendar** ตาม[คู่มือการเชื่อมต่อ](docs/features-v2.md#google-calendar)
+
+## สถานที่จัดงานและสถานที่นัดหมาย
+
+- เปิด **ตั้งค่างานแต่ง** เพื่อใส่ชื่อสถานที่จัดงาน ที่อยู่/จุดนัดพบ และลิงก์แชร์จาก Google Maps (ถ้ามี)
+- เปิดแต่ละงาน แล้วกรอกช่อง **งานนี้ต้องไปทำที่ไหน?** เช่น ร้านลองชุด สถานที่นัดดูโรงแรม หรือร้านชิมอาหาร แต่ละงานบันทึกสถานที่แยกกันได้
+- กด **ใช้สถานที่เดียวกับงานแต่ง** เพื่อคัดลอกข้อมูลสถานที่หลักมาใส่ในงาน แล้วกดบันทึก การแก้สถานที่หลักภายหลังไม่เปลี่ยนสถานที่นัดหมายที่คัดลอกไว้
+- หน้าแรก รายการงาน และกำหนดการในปฏิทินมีปุ่ม **เปิด Google Maps** และ **ดูเส้นทาง** หากมีชื่อหรือที่อยู่ กรณีมีลิงก์หมุดอย่างเดียว ให้เปิด Google Maps แล้วเลือกเส้นทางในแอปนั้น
+- Google Calendar และไฟล์ `.ics` มีสถานที่และลิงก์แผนที่ของแต่ละงาน ข้อความเตือน LINE ของแต่ละงานมีสถานที่และแผนที่ ส่วนสรุป 7 วันแสดงชื่อสถานที่/ที่อยู่เมื่อระบุไว้
+
+ใช้ Google Maps URLs โดยไม่ต้องตั้ง API key ตาม[เอกสาร Google](https://developers.google.com/maps/documentation/urls/get-started) กรณีไม่ได้ใส่ลิงก์หมุด ระบบค้นหาจากชื่อและที่อยู่ ควรระบุสาขาและจังหวัดให้ชัดเจน
+
+## ขอคำแนะนำ AI จาก Ollama
+
+เปิดเมนู **ปรึกษา AI** เลือกโมเดลและหัวข้อ แล้วพิมพ์คำถาม เช่น ควรเริ่มงานอะไรก่อน หรือควรถามสถานที่จัดงานเรื่องอะไร เลือกใช้บริบทจากแผนปัจจุบันหรือถามอย่างเดียวได้ พร้อมปุ่มยกเลิกการรอและคัดลอกคำตอบ
+
+เตรียม Ollama บนเครื่องเซิร์ฟเวอร์ แล้วตั้ง `OLLAMA_MODEL` ให้ตรงกับชื่อที่ติดตั้งไว้ Node ใช้ `OLLAMA_BASE_URL` ส่วน Docker ใช้ `OLLAMA_DOCKER_BASE_URL` ค่าเริ่มต้นคือ `http://host.docker.internal:11434` ดู[คู่มือตั้งค่าและวิธีใช้](docs/ollama.md)
+
 ## รันได้ทันที
 
-ใช้ **Node.js 24 ขึ้นไป** (ใช้ SQLite ในตัว ไม่ต้องติดตั้ง npm dependencies)
+เตรียม **Docker Desktop**, **Node.js 24 ขึ้นไป** และ `make` แล้วรัน:
 
 ```sh
-make server
+make start
 ```
+
+`make start` สร้าง `.env` จาก `.env.example` หากยังไม่มี แล้ว build และเปิดแอปเบื้องหลัง ใช้ `make env` เพื่อเตรียมไฟล์ก่อนและแก้ `PORT` ได้ (ค่าเริ่มต้น `3001`) คำสั่งนี้ไม่เขียนทับ `.env` เดิม
+
+```sh
+make logs   # ดู log ต่อเนื่อง กด Ctrl+C เพื่อออกจากการดู log
+make stop   # หยุด containers โดยเก็บฐานข้อมูลในโฟลเดอร์ data
+```
+
+Node และ Docker ใช้ `data/wedding.sqlite` ชุดเดียวกัน ให้หยุด server เดิมก่อนสลับวิธีรัน ไม่ต้อง import ข้อมูล
 
 เปิด **http://localhost:3001** → “เริ่มพื้นที่ของเรา” → กรอกชื่อ วันแต่งงาน และเลือกบทบาท → ส่งลิงก์เชิญให้คู่ของคุณ
 
-ไม่มี make ก็รันได้:
+หากต้องการรันด้วย Node โดยตรง ให้ติดตั้ง dependencies ก่อนด้วย `npm ci` แล้วใช้ `make server` หรือคำสั่งด้านล่าง (หยุดด้วย Ctrl+C):
 
 ```sh
 node server.mjs
@@ -48,13 +98,23 @@ winget install Cloudflare.cloudflared
 
 ### แบบเร็ว — URL ชั่วคราว
 
-ปิด server เดิมก่อน แล้วรัน:
+เปิดแอปบน localhost ก่อน:
+
+```sh
+make start  # Docker แบบเบื้องหลัง หรือใช้ make server สำหรับ Node
+```
+
+จากนั้นเปิดอีกเทอร์มินัลในโฟลเดอร์โปรเจกต์ แล้วรัน:
 
 ```sh
 make share
 ```
 
-คำสั่งเดียวเปิด Node server และ Quick Tunnel รอ URL `https://….trycloudflare.com` ในเทอร์มินัล เปิด URL นี้แล้วสร้างพื้นที่หรือเปิดลิงก์เชิญที่เปลี่ยน origin เป็น URL ใหม่นี้ กด Ctrl+C เพื่อหยุดทั้งคู่
+`make share` เปิดเฉพาะ Quick Tunnel แบบเบื้องหลัง เชื่อมไปยังแอปเดิมบน localhost ตาม `HOST` / `PORT` ใน `.env` ใช้ได้ทั้ง Docker และ Node โดยไม่เปิด server ซ้ำ เมื่อเชื่อมต่อสำเร็จจะแสดง `URL: https://….trycloudflare.com` แล้วคืนพรอมป์ต์ ปิดเทอร์มินัลได้โดย Tunnel ยังทำงานต่อ รันซ้ำจะแสดง URL เดิมของ Tunnel ที่กำลังทำงาน หากยังไม่ได้เปิดแอป คำสั่งจะแจ้งให้เปิดก่อน นอกจากนี้เมื่อเครื่องตั้ง `LINE_CHANNEL_ACCESS_TOKEN` และแผนงานเชื่อมต่อ LINE แล้ว ระบบจะส่งสรุป URL พร้อม path (`SHARE_PATH` และลิงก์หน้าเชิญแขกที่เผยแพร่แล้ว) ไปยังกลุ่ม LINE ที่ผูกไว้ทันทีเมื่อเปิด Tunnel สำเร็จ โดยข้อผิดพลาดของการส่ง LINE จะไม่ทำให้ Tunnel หยุดตาม
+
+ใช้ `make tunnel-status` เพื่อดูสถานะและ URL และ `make tunnel-stop` เพื่อหยุด Tunnel โดยแอปที่เปิดแยกไว้ยังทำงานต่อ Log อยู่ที่ `.cloudflared/background.log` หากเชื่อมต่อไม่สำเร็จภายใน 60 วินาที คำสั่งจะหยุด process ที่เพิ่งเปิดและแจ้งข้อผิดพลาด หยุดแอป Docker ด้วย `make stop` หรือกด Ctrl+C ในเทอร์มินัล `make server`
+
+Quick Tunnel ไม่ต้องใช้ `cert.pem` หรือ login; `make share` แยกค่า Named Tunnel เช่น `TUNNEL_NAME` และ token ออกจาก environment ของ Quick Tunnel โดยคงค่าเดิมใน `.env` ไว้
 
 **Quick Tunnel สุ่ม URL ใหม่ทุกครั้ง ไม่สามารถจอง URL เดิมหรือใกล้เคียงเดิมได้** ถ้าต้องการ URL เดิม ให้ใช้วิธีถัดไป
 
@@ -70,6 +130,7 @@ make share
 ```dotenv
 PORT=3001
 CLOUDFLARE_TUNNEL_TOKEN=your-tunnel-token
+TUNNEL_HOSTNAME=wedding.yourdomain.com
 ```
 
 5. รัน:
@@ -78,7 +139,7 @@ CLOUDFLARE_TUNNEL_TOKEN=your-tunnel-token
 make tunnel
 ```
 
-ต่อไปใช้คำสั่งนี้ทุกครั้งจะได้ hostname เดิม ข้อมูลยังอยู่ในฐานข้อมูลเดิม Token ส่งให้ cloudflared ผ่าน environment ไม่แสดงใน arguments และอย่า commit `.env`
+คำสั่งนี้รันเบื้องหลังและแสดง URL ตาม `TUNNEL_HOSTNAME` (หรือ hostname ใน local config) เมื่อเชื่อมต่อสำเร็จ หากมีแอปเดิมเปิดอยู่จะใช้แอปนั้น หากยังไม่มีจะเปิด server ให้ด้วย ใช้ `make tunnel-status` ดูสถานะ และ `make tunnel-stop` หยุด Tunnel รวมถึง server ที่คำสั่งเปิดให้ ข้อมูลยังอยู่ในฐานข้อมูลเดิม Token ส่งให้ cloudflared ผ่าน environment ไม่แสดงใน arguments และอย่า commit `.env` หากใช้ token โดยไม่ได้ตั้ง `TUNNEL_HOSTNAME` จะแสดงสถานะเชื่อมต่อพร้อมแจ้งให้ตั้ง hostname เพื่อแสดง URL
 
 ### อีกทาง — locally-managed Named Tunnel
 
@@ -114,31 +175,34 @@ make tunnel
 
 | คำสั่ง | หน้าที่ |
 | --- | --- |
+| `make env` | สร้าง `.env` จากตัวอย่างหากยังไม่มี |
+| `make start` | เตรียม `.env` แล้ว build และรัน Docker Compose เบื้องหลัง |
+| `make stop` | หยุดและนำ containers ออก โดยคงไฟล์ฐานข้อมูลบนเครื่อง |
+| `make logs` | ดู 100 บรรทัดล่าสุดและติดตาม log ของแอปและ tunnel |
 | `make server` / `make run` | รัน server โหลด `.env` |
 | `make dev` | รันแบบ watch |
-| `make share` / `make quick` / `make up` / `make cloudflare` | Server + URL ชั่วคราว |
-| `make tunnel` / `make named` | Server + Tunnel ของ URL เดิม |
+| `make share` / `make quick` / `make up` / `make cloudflare` | เปิด Tunnel เบื้องหลังสำหรับแอปเดิมและแสดง URL ชั่วคราว |
+| `make tunnel` / `make named` | Tunnel เบื้องหลังของ URL เดิม เปิด server หากยังไม่มี |
+| `make tunnel-status` | ดูสถานะและ URL ของ Tunnel เบื้องหลัง |
+| `make tunnel-stop` | หยุด Tunnel และ server ที่เปิดพร้อม Tunnel |
 | `make test` | ทดสอบ API การแชร์และการเก็บข้อมูล |
 | `make backup` | สำรอง SQLite แบบ snapshot ขณะเปิดใช้งานได้ |
-| `make docker-up` | Build และรันแอปด้วย Docker Compose |
-| `make docker-down` | หยุดและนำ containers ออก โดยคง data volume |
-| `make docker-logs` | ดู log ของแอปใน Docker |
+| `make docker-up` / `make docker-down` / `make docker-logs` | ชื่อเดิมของ `start` / `stop` / `logs` |
 | `make docker-backup` | สำรอง DB จาก Docker ลง `backups/` บนเครื่อง |
-| `make docker-import` | ย้าย DB local เข้าสู่ Docker volume ว่าง |
 | `make docker-tunnel` | แอป + fixed URL tunnel แบบ Docker |
-| `make docker-check` | ทดสอบ Docker ด้วย project/volume ชั่วคราวของตนเอง |
+| `make docker-check` | ทดสอบ Docker และสลับใช้ฐานเดียวกับ Node ในโฟลเดอร์ชั่วคราว |
 | `make help` | ดูคำสั่งทั้งหมด |
 
 ไม่มี make ใช้ `node scripts/run.mjs server`, `quick`, `named`, `configure`, `create`, `dns` หรือ `help` ตามชื่อคำสั่ง
 
 ## ข้อมูลและการเข้าถึง
 
-- ฐานข้อมูลอยู่ที่ `data/wedding.sqlite` มี WAL และ SHM ระหว่างทำงาน ใช้ `DB_PATH` เปลี่ยนตำแหน่งได้; โฟลเดอร์นี้ถูก ignore
+- ฐานข้อมูลอยู่ที่ `data/wedding.sqlite` ร่วมกันระหว่าง Node และ Docker มี WAL และ SHM ระหว่างทำงาน ใช้ `DATA_DIR` ใน `.env` เปลี่ยนโฟลเดอร์ทั้งสองวิธีพร้อมกันได้; `DB_PATH` เป็น override เฉพาะ Node จึงควรเว้นไว้หากต้องการใช้ฐานร่วมกัน โฟลเดอร์ `data/` ถูก ignore
 - สำรองโดย `make backup` ได้ขณะเปิด server ใช้ SQLite backup API รวมข้อมูลที่ยังอยู่ใน WAL และตรวจ integrity ของไฟล์ สำรองอยู่ใน `backups/` หรือหยุด server แล้วคัดลอกโฟลเดอร์ `data/` ทั้งหมด; export JSON ใช้สำหรับอ่านข้อมูล (ยังไม่มี import JSON)
 - Browser ใช้ session cookie แบบ HttpOnly; HTTPS ใช้ Secure cookie ลิงก์เชิญใช้ token สุ่มที่คาดเดาไม่ได้ Session ฝั่ง DB เก็บเป็น hash
 - **ลิงก์เชิญเป็นสิทธิ์อ่านและแก้ไขทั้งพื้นที่** ทั้งคู่เลือกบทบาทเอง ไม่ได้ยืนยันตัวบุคคลแบบบัญชี/รหัสผ่าน ส่งให้เฉพาะคู่ของคุณ เก็บไว้ใช้กลับเข้าเมื่อเปลี่ยน browser หรือ URL
 - ในหน้าชวนสามารถเปลี่ยนลิงก์เชิญได้ แต่คนที่เข้าร่วมไปแล้วจะยังมี session ใช้ได้ ไม่มีระบบยกเลิก session รายคน
-- ถ้าใช้ URL ใหม่ใน Quick Tunnel browser จะไม่มี cookie ของ URL เก่า ให้นำส่วน `/#join=…` ของลิงก์เดิมต่อท้าย origin ใหม่ ข้อมูลยังอยู่บน server เดิม
+- ถ้าใช้ URL ใหม่ใน Quick Tunnel browser จะไม่มี cookie ของ URL เก่า ให้นำส่วน `/#join=…` ของลิงก์เดิมต่อท้าย origin ใหม่ ข้อมูลยังอยู่บน server เดิม ตั้ง `SHARE_PATH="/#join=…"` ใน `.env` เพื่อให้ `make share`, `make tunnel` และ `make tunnel-status` แสดงลิงก์พร้อมส่วนท้ายนี้โดยอัตโนมัติ (รวมถึง Tunnel ที่เปิดอยู่แล้ว)
 - ค่าเริ่มต้น server ฟังเฉพาะ `127.0.0.1`; Cloudflare ทำ HTTPS และส่งต่อมาที่เครื่อง เครื่องและ tunnel ต้องเปิดอยู่ เว็บไซต์นี้ไม่ได้ย้ายไปทำงานบน Cloudflare Workers
 - โค้ดตรวจสิทธิ์แต่ละพื้นที่และจำกัด JSON writes แต่ยังไม่มีบัญชีผู้ใช้ การกู้คืนด้วยอีเมล การแนบไฟล์ หรือระบบแจ้งเตือนขณะปิดเว็บ
 
@@ -161,20 +225,20 @@ make tunnel
 เตรียม Docker Desktop ให้พร้อม แล้วรัน:
 
 ```sh
-make docker-up
+make start
 ```
 
 เปิด **http://localhost:3001** (หรือ PORT ใน `.env`) แอปใช้ Node 24 และ SQLite ในตัว ไม่มี PostgreSQL service เพิ่ม เนื่องจากเวอร์ชันนี้เป็นแอปสองคนที่รัน server เดียว
 
-**ตำแหน่งข้อมูล:** ภายใน container คือ `/app/data/wedding.sqlite` อยู่ใน Docker named volume `everafter_wedding-data` ไม่ได้อยู่ใน filesystem ชั่วคราวของ container และไม่ได้อยู่ที่ `./data/` ของ host การ restart หรือสร้าง container ใหม่ใช้ volume เดิม
+**ตำแหน่งข้อมูล:** Docker bind mount โฟลเดอร์ `${DATA_DIR:-./data}` บนเครื่องไปที่ `/app/data` ใน container จึงใช้ไฟล์ `wedding.sqlite` และ WAL/SHM ชุดเดียวกับ `make server` และ `make tunnel` ส่วน `make share` เชื่อมเข้าหาแอปที่เปิดอยู่แล้วโดยไม่เปิดฐานข้อมูลเอง การหยุดหรือลบ container ไม่ลบข้อมูลบนเครื่อง
 
-**หากมีข้อมูลจาก `make server` อยู่แล้ว:** สองรูปแบบใช้ฐานคนละตำแหน่ง จึงต้องย้ายก่อนเปิด Docker ครั้งแรก:
+**สลับวิธีรัน:** หยุด server เดิมก่อนทุกครั้ง หลีกเลี่ยงเปิด SQLite ไฟล์เดียวกันผ่าน Node บน Windows และ Docker พร้อมกัน
 
-1. หยุด Node server เดิม และทำ `make backup` เก็บไว้ก่อน
-2. ใช้ `make docker-import` เพื่อคัดลอก `data/wedding.sqlite` ไป volume ว่าง
-3. ใช้ `make docker-up` เปิดข้อมูลชุดเดิม
+1. จาก Node ไป Docker: กด Ctrl+C ที่ `make server` แล้วใช้ `make start` หรือ `make docker-tunnel`
+2. จาก Docker ไป Node: ใช้ `make stop` แล้วใช้ `make server`
+3. `make share` รันแยกได้ทั้งสองวิธี หากเปลี่ยนพอร์ต ให้เปิด Tunnel ใหม่ตามพอร์ตที่ตั้งไว้
 
-ตัว import ไม่เขียนทับ DB ใน volume ที่มีอยู่แล้ว และไม่ลบฐานเดิมบน host หากใช้ `DB_PATH` ที่ไม่ใช่ค่าเริ่มต้น ให้สำรองฐานนั้นและนำ snapshot มาที่ `data/wedding.sqlite` ก่อน import
+Named volume `everafter_wedding-data` จากรุ่นก่อนยังคงอยู่และไม่ได้ถูกลบ แต่แอปจะใช้ไฟล์บนเครื่องแทน หากเครื่องอื่นมีข้อมูลเก่าอยู่เฉพาะใน volume ให้สำรองและย้าย snapshot มายังโฟลเดอร์ร่วมก่อนเปิดแอป ไม่เขียนทับฐานเดิมที่มีข้อมูลอยู่
 
 ### สำรองและกู้คืน
 
@@ -184,17 +248,16 @@ make docker-backup
 
 ไฟล์ `.sqlite` อยู่ที่ `backups/` บนเครื่อง เป็น snapshot ที่กู้คืนได้และมีข้อมูลการเข้าถึงทั้งหมด ควรเก็บสำเนาไว้นอกเครื่องด้วย `backups/` ถูก ignore จากทั้ง Git และ Docker build
 
-กู้คืนโดยใช้ **volume ใหม่** เพื่อเก็บฐานเดิมไว้ เลือกชื่อไฟล์สำรองจริงแทน `YOUR-BACKUP.sqlite`:
+กู้คืนโดยใช้ **โฟลเดอร์ใหม่** เพื่อเก็บฐานเดิมไว้ หยุดทั้ง Node และ Docker ก่อน แล้วเลือกชื่อไฟล์สำรองจริงแทน `YOUR-BACKUP.sqlite`:
 
 ```sh
-docker compose --profile tunnel stop
-docker compose -p everafter-recovered run --rm --no-deps app node scripts/backup.mjs /app/backups/YOUR-BACKUP.sqlite /app/data/wedding.sqlite
-docker compose -p everafter-recovered up -d app
+make stop
+node scripts/backup.mjs backups/YOUR-BACKUP.sqlite data-recovered/wedding.sqlite
 ```
 
-คำสั่งนี้ใช้ image ที่ build ไว้แล้ว และสร้าง volume `everafter-recovered_wedding-data` หลังจากนี้ต้องใช้ `-p everafter-recovered` ทุกครั้งที่จัดการ instance ที่กู้คืน หากต้องการกู้บน native Node ให้หยุด server แล้วใช้ `node scripts/backup.mjs backups/YOUR-BACKUP.sqlite data/recovered.sqlite` และตั้ง `DB_PATH=./data/recovered.sqlite` ใน `.env`
+ตั้ง `DATA_DIR=./data-recovered` ใน `.env` และลบหรือ comment `DB_PATH` หากเคยตั้งไว้ จากนั้นเปิดด้วย `make start` หรือ `make server` ทั้งสองวิธีจะใช้ฐานที่กู้คืนชุดเดียวกัน หากใช้โฟลเดอร์นอก `data/` ให้เพิ่มโฟลเดอร์นั้นใน `.gitignore` และ `.dockerignore` ด้วย
 
-`make docker-down` คง volume ไว้ ส่วน `docker compose down --volumes` จะลบข้อมูลใน volume จึงไม่ควรใช้กับฐานจริงโดยไม่ได้สำรองก่อน
+`make stop` และ `make docker-down` คงโฟลเดอร์ข้อมูลบนเครื่องไว้ อย่าลบโฟลเดอร์ `DATA_DIR` หากยังต้องการข้อมูล
 
 ### Cloudflare ใน Compose
 
@@ -224,7 +287,7 @@ make browser-check
 
 `make test` ยังตรวจยอดสตางค์ การจ่ายหลายงวด การส่งซ้ำ การแก้พร้อมกัน สิทธิ์ข้อมูลการเงิน การเก็บประวัติหลังยกเลิก และ backup ที่เปิดอ่านได้จริง ส่วน `make browser-check` ตรวจฟอร์มการเงินจริงและการซิงก์ข้ามเซสชันด้วย
 
-`make docker-check` build image แล้วทดสอบแอปใน Compose project ชื่อสุ่มเฉพาะการทดสอบ ตรวจ backup และข้อมูล/session หลังสร้าง container ใหม่ ก่อนลบเฉพาะ project/volume ทดสอบของตัวเอง ไม่แตะ volume ใช้งานจริง
+`make docker-check` build image แล้วทดสอบแอปใน Compose project และโฟลเดอร์ข้อมูลชื่อสุ่มเฉพาะการทดสอบ ตรวจ backup ข้อมูล/session หลังสร้าง container ใหม่ และการสลับ Docker → Node → Docker ก่อนลบเฉพาะข้อมูลทดสอบของตัวเอง ไม่แตะฐานใช้งานจริง
 
 ## โครงสร้าง
 
@@ -235,7 +298,7 @@ lib/finance.mjs     ค่าใช้จ่าย การจ่าย เง�
 server.mjs          HTTP API + SQLite + session
 scripts/run.mjs     รัน server และ cloudflared ข้ามระบบปฏิบัติการ
 scripts/backup.mjs  สำรองและย้าย SQLite โดยไม่เขียนทับไฟล์ปลายทาง
-compose.yaml        แอป + SQLite volume และ tunnel แบบ optional
+compose.yaml        แอป + โฟลเดอร์ SQLite ร่วมกับ Node และ tunnel แบบ optional
 test/               Integration tests
 docs/research.md    สรุป research และเหตุผลของรายการตั้งต้น
 docs/requirements-review.md  ทบทวนฟังก์ชัน ช่องว่าง และลำดับที่ควรทำต่อ

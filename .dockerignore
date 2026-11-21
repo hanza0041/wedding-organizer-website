@@ -3,6 +3,7 @@
 .cloudflared
 data
 backups
+offsite-staging
 test-artifacts
 node_modules
 *.log

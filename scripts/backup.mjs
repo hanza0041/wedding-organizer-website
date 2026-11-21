@@ -32,7 +32,7 @@ export async function backupDatabase(source, destination) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     try { process.loadEnvFile(join(root, '.env')); } catch (err) { if (err.code !== 'ENOENT') throw err; }
-    const source = process.argv[2] || process.env.DB_PATH || join(root, 'data', 'wedding.sqlite');
+    const source = process.argv[2] || process.env.DB_PATH || resolve(root, process.env.DATA_DIR || 'data', 'wedding.sqlite');
     const destination = process.argv[3] || join(root, 'backups', `wedding-${new Date().toISOString().replace(/[:.]/g, '-')}.sqlite`);
     console.log(`Database backup saved: ${await backupDatabase(source, destination)}`);
   } catch (err) { console.error(err.message); process.exitCode = 1; }
