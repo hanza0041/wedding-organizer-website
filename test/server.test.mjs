@@ -195,7 +195,7 @@ test('starter timeline adapts to short planning windows without overdue starter 
 });
 
 test('serves the app with security headers and limits static file access', async () => {
-  for (const path of ['/', '/app.js', '/workspace.js', '/guest-summary.js', '/navigation.js', '/permissions.js', '/semantic-ui.js', '/table-picker.js', '/seating-views.js', '/semantic.css', '/guest-utils.js', '/styles.css', '/garden.svg', '/favicon.svg']) {
+  for (const path of ['/', '/app.js', '/workspace.js', '/guest-summary.js', '/guest-tools.js', '/operations.js', '/task-filter.js', '/navigation.js', '/permissions.js', '/semantic-ui.js', '/table-picker.js', '/seating-views.js', '/semantic.css', '/guest-utils.js', '/styles.css', '/garden.svg', '/favicon.svg']) {
     const r = await fetch(`${origin}${path}`); assert.equal(r.status, 200); assert.ok(r.headers.get('content-security-policy')); assert.ok((await r.text()).length > 50);
   }
   assert.equal((await fetch(`${origin}/server.mjs`)).status, 404);

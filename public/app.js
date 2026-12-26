@@ -4,66 +4,32 @@ import { weddingPlace, taskPlace, placeLabel, mapUrls } from './locations.js';
 import { createWorkspace } from './workspace.js';
 import { visibleMenuGroups, isMenuItemActive, allowedWorkspaceTabs } from './navigation.js';
 import { accessRoles } from './permissions.js';
+import { isMyTask } from './task-filter.js';
+import { esc, icon, today, fmt, money, baht, cents, modalMarkup } from './ui-helpers.js';
 const $ = (s, el = document) => el.querySelector(s);
-const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const paths = {
-  heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z',
-  home: 'm3 10 9-7 9 7v10H3Zm6 10v-7h6v7',
-  check: 'm5 12 4 4L19 6',
-  checklist: 'M9 5h12M9 12h12M9 19h12M3 5l1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2',
-  calendar: 'M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2',
-  chat: 'M21 11a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.9-5A9 9 0 1 1 21 11ZM8 10h8m-8 4h5',
-  book: 'M12 5c-3-2-7-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-3-1-7-1-10 1Zm0 0v15',
-  settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM9 3h6l1 3 3 1 2 5-2 4-3 1-1 4H9l-1-4-3-1-2-4 2-5 3-1Z',
-  arrow: 'M5 12h14m-5-5 5 5-5 5',
-  chevron: 'm9 5 7 7-7 7',
-  left: 'm15 5-7 7 7 7',
-  plus: 'M12 5v14M5 12h14',
-  users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-7.9a4 4 0 0 1 0 7.8',
-  wallet: 'M20 7V4H5a3 3 0 0 0 0 6h16v10H5a3 3 0 0 1-3-3V7m19 6h-6v4h6m-3-2h.01',
-  building: 'M3 21h18M5 21V9l7-6 7 6v12M9 21v-6h6v6M9 10h.01M15 10h.01',
-  sparkles: 'm12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Zm8-2v4m-2-2h4',
-  flower: 'M12 10C3-1 1 12 10 12 0 21 14 24 12 14c9 10 17-2 2-2 12-7-1-16-2-2ZM12 14v9m0-4c4-6 8-3 0 3',
-  camera: 'M3 7h4l2-3h6l2 3h4v13H3ZM12 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
-  clock: 'M12 8v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
-  link: 'm10 13 4-4m-6 6-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m0 14a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-1 1',
-  search: 'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
-  edit: 'm15 4 5 5M4 20l5-1L21 7l-5-5L4 14Z',
-  close: 'm6 6 12 12M6 18 18 6',
-  send: 'm22 2-7 20-4-9-9-4Zm0 0L11 13',
-  pin: 'm16 3 5 5-5 2-2 6-3-3-6 8 4-10-3-3 6-2Z',
-  download: 'M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5',
-  menu: 'M4 6h16M4 12h16M4 18h16'
-};
-const icon = name => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name] || paths.heart}"/></svg>`;
-const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
-const fmt = (value, options = {}) => new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok', ...options }).format(new Date(value.length === 10 ? `${value}T12:00:00+07:00` : /Z$|\+\d\d:\d\d$/.test(value) ? value : `${value}+07:00`));
-const money = v => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 }).format(v);
-const bahtFormatter = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const baht = cents => bahtFormatter.format(cents / 100);
 const pageTitles = { overview: 'ภาพรวม', readiness: 'ความพร้อมวันงาน', workspace: 'จัดการงานและแขก', invitation: 'การ์ดเชิญออนไลน์', checkin: 'เช็กอินหน้างาน', checklist: 'งานที่ต้องทำ', calendar: 'ปฏิทินและนัดหมาย', chat: 'คุยและจดข้อสรุป', finance: 'งบและค่าใช้จ่าย', guide: 'เริ่มจากตรงไหน', notifications: 'แจ้งเตือน LINE', ai: 'ปรึกษา AI' };
 let expandedMenuGroup = null;
 let aiInfo = { checked: false, connected: false, models: [], defaultModel: '', error: '' };
 let aiDraft = { question: '', topic: 'all', model: '', includeContext: true };
 let aiAnswer = null, aiError = '', aiRequest = null, aiChecking = false, aiVersion = 0, aiCancelled = false;
 const planningSteps = [
-  ['1. ตกลงเรื่องหลัก', 'คุยงบประมาณ จำนวนแขก วันแต่งงาน และรูปแบบพิธีให้ชัดก่อนจอง'],
-  ['2. จองสถานที่และทีมงาน', 'เปรียบเทียบราคา อ่านเงื่อนไข แล้วจองสถานที่ ช่างภาพ และช่างแต่งหน้า'],
-  ['3. เตรียมรายละเอียด', 'เลือกชุด แหวน อาหาร ทำการ์ดเชิญ และวางแผนการเดินทาง'],
-  ['4. ยืนยันก่อนวันงาน', 'สรุปแขก ผังที่นั่ง ลำดับพิธี เวลาเข้าทำงาน และยอดเงินที่ต้องจ่าย'],
-  ['5. เช็กของและจัดงาน', 'ส่งกำหนดการให้ทุกคน ซ้อมพิธี ตรวจของ แล้วขอบคุณผู้ร่วมงาน'],
+  ['1. ตกลงเรื่องหลัก', 'คุยงบประมาณ จำนวนแขก วันแต่งงาน และรูปแบบพิธีให้ชัดก่อนจอง', 'เริ่มได้ทันที'],
+  ['2. จองสถานที่และทีมงาน', 'เปรียบเทียบราคา อ่านเงื่อนไข แล้วจองสถานที่ ช่างภาพ และช่างแต่งหน้า', '6–9 เดือนก่อนวันงาน'],
+  ['3. เตรียมรายละเอียด', 'เลือกชุด แหวน อาหาร ทำการ์ดเชิญ และวางแผนการเดินทาง', '3–6 เดือนก่อนวันงาน'],
+  ['4. ยืนยันก่อนวันงาน', 'สรุปแขก ผังที่นั่ง ลำดับพิธี เวลาเข้าทำงาน และยอดเงินที่ต้องจ่าย', '1–3 เดือนก่อนวันงาน'],
+  ['5. เช็กของและจัดงาน', 'ส่งกำหนดการให้ทุกคน ซ้อมพิธี ตรวจของ แล้วขอบคุณผู้ร่วมงาน', '2 สัปดาห์สุดท้าย'],
 ];
 let taskSort = 'sequence';
 const compareTasks = (a, b) => taskSort === 'date' ? a.due.localeCompare(b.due) || (a.order || 0) - (b.order || 0) : (a.order || 0) - (b.order || 0) || a.due.localeCompare(b.due);
 const reminderOptions = [['', 'ไม่เตือนเฉพาะงานนี้'], ['0', 'เมื่อถึงเวลางาน'], ['15', 'ก่อน 15 นาที'], ['30', 'ก่อน 30 นาที'], ['60', 'ก่อน 1 ชั่วโมง'], ['1440', 'ก่อน 1 วัน']];
 let expenseSearch = '', expenseFilter = 'all';
 let state, demo = false, page = 'overview', topic = 'vision', filter = 'pending', owner = 'all', topicFilter = 'all', search = '', online = true;
-let month = today().slice(0, 7), lastState = '', busy = false, pendingInvite = new URLSearchParams(location.hash.slice(1)).get('join');
+let month = today().slice(0, 7), lastState = '', stateEtag = '', busy = false, pendingInvite = new URLSearchParams(location.hash.slice(1)).get('join');
 const drafts = new Map();
 const modal = $('#modal');
 let publicOnly = false, refreshSequence = 0;
 const workspace = createWorkspace({ api, esc, icon, toast, openModal, cents, render, refresh, getState: () => state, isDemo: () => demo, activePage: () => page, showWorkspace: () => { page = 'workspace'; expandedMenuGroup = null; render(); }, isVisible: () => ['workspace', 'invitation', 'checkin', 'readiness'].includes(page), publicMode: () => { publicOnly = true; },
-  authenticated: async () => { resetAi(); workspace.reset(); publicOnly = false; drafts.clear(); demo = false; page = 'workspace'; pendingInvite = null; history.replaceState(null, '', '/'); refreshSequence++; modal.close(); await refresh(true); if (state.access === 'checkin') { page = 'checkin'; render(); } await workspace.load(); },
+  authenticated: async () => { resetAi(); workspace.reset(); publicOnly = false; drafts.clear(); demo = false; stateEtag = ''; lastState = ''; page = 'workspace'; pendingInvite = null; history.replaceState(null, '', '/'); refreshSequence++; modal.close(); await refresh(true); if (state.access === 'checkin') { page = 'checkin'; render(); } await workspace.load(); },
   followAi: async h => { aiDraft = { ...aiDraft, question: 'ช่วยขยายคำแนะนำนี้และระบุขั้นตอนถัดไป', parentId: h.id }; aiAnswer = { ...h, usedContext: false, includedTaskCount: 0 }; page = 'ai'; render(); if (!aiInfo.checked) await loadAiStatus(); },
   showCalendar: () => { page = 'calendar'; render(); },
 });
@@ -71,8 +37,10 @@ workspace.bind();
 
 async function api(path, method = 'GET', data, options = {}) {
   const response = await fetch(`/api/${path}`, { method, credentials: 'same-origin', signal: options.signal, headers: { ...(data !== undefined ? { 'Content-Type': 'application/json' } : {}), ...options.headers }, ...(data !== undefined ? { body: JSON.stringify(data) } : {}) });
+  if (response.status === 304) return { __notModified: true, etag: response.headers.get('etag') || '' };
   const result = await response.json();
   if (!response.ok) throw Object.assign(new Error(result.error || 'เชื่อมต่อไม่สำเร็จ'), { status: response.status });
+  if (options.withEtag) return { data: result, __etag: response.headers.get('etag') || '' };
   return result;
 }
 let toastTimer;
@@ -88,10 +56,14 @@ const overdue = t => !t.done && new Date(`${t.due}+07:00`) < new Date();
 async function refresh(force = false) {
   if (demo || busy || publicOnly) return;
   const sequence = ++refreshSequence;
-  const next = await api('state');
+  const res = await api('state', 'GET', undefined, { withEtag: true, headers: !force && stateEtag ? { 'If-None-Match': stateEtag } : {} });
   if (sequence !== refreshSequence) return;
+  online = true;
+  if (res.__notModified) { updateSync(); return; }
+  const next = res && Object.hasOwn(res, '__etag') ? res.data : res;
+  stateEtag = res && Object.hasOwn(res, '__etag') ? (res.__etag || '') : '';
   const fingerprint = JSON.stringify(next);
-  state = next; online = true;
+  state = next;
   if (state.access === 'checkin' && !['checkin', 'workspace'].includes(page)) page = 'checkin';
   if (fingerprint !== lastState || force) { lastState = fingerprint; render(); }
   else updateSync();
@@ -122,8 +94,7 @@ function render() {
   const openGroup = expandedMenuGroup || currentGroup?.id || 'start';
   $('#app').innerHTML = `<div class="app-shell">
     <aside class="sidebar" id="app-sidebar" aria-label="เมนูหลัก">
-      <div class="brand-wrap"><div class="brand">ever after<span>.</span></div><p class="tagline">วางแผนงานแต่งด้วยกัน</p></div>
-      <div class="side-label">เมนูวางแผนงานแต่ง</div>
+      <div class="brand-wrap"><div class="brand">ever after<span>.</span></div></div>
       <nav class="navigation" aria-label="เมนูแยกตามหมวด">${navigation.map(group => `<details class="menu-group ${currentGroup?.id === group.id ? 'menu-group-active' : ''}" data-menu-group="${group.id}" ${openGroup === group.id ? 'open' : ''}><summary id="menu-group-${group.id}">${icon(group.glyph)}<span>${esc(group.label)}</span><span class="menu-group-chevron" aria-hidden="true">›</span></summary><div class="menu-group-items">${group.items.map(item => { const active = isMenuItemActive(item, page, workspace.currentTab()); return `<button type="button" class="nav-btn ${active ? 'active' : ''}" id="menu-item-${item.action}-${item.id}" title="${esc(item.description)}" data-action="${item.action}" data-id="${item.id}" ${active ? 'aria-current="page"' : ''}>${icon(item.glyph)}<span>${esc(item.label)}</span>${item.id === 'checklist' ? `<span class="nav-count">${pending().length}</span>` : ''}</button>`; }).join('')}</div></details>`).join('')}</nav>
       <div class="sidebar-bottom">
       <div class="partner-card">${pair()}<div><strong>${esc(state.room.bride)} & ${esc(state.room.groom)}</strong><p class="small muted">${demo ? 'ข้อมูลตัวอย่าง' : accessLabel || `คุณคือ${state.role === 'bride' ? 'เจ้าสาว' : 'เจ้าบ่าว'} · ${esc(name(state.role))}`}</p></div></div></div>
@@ -131,7 +102,7 @@ function render() {
     <div class="main-wrap"><header class="topbar"><div class="breadcrumb"><button type="button" class="mobile-menu" data-action="menu" aria-label="เปิดเมนู" aria-controls="app-sidebar" aria-expanded="false">${icon('menu')}</button><span class="home-crumb">${esc(currentGroup?.label || 'พื้นที่ของเรา')}</span><span class="slash">/</span><b>${esc(currentItem?.label || pageTitles[page])}</b></div><div class="top-actions"><span class="sync"><span class="dot"></span>${demo ? 'พื้นที่ตัวอย่าง' : online ? 'บันทึกข้อมูลแล้ว' : 'กำลังเชื่อมต่อใหม่'}</span>${privateAccess ? `<button class="btn" data-action="${demo ? 'start' : 'invite'}">${icon(demo ? 'plus' : 'link')}${demo ? 'เริ่มวางแผนงานแต่ง' : 'เชิญคู่ของคุณ'}</button>` : ''}${pair()}</div></header>
     <main class="page" id="main-content">${demo ? `<div class="preview-notice"><span>นี่คือข้อมูลตัวอย่าง กดเริ่มวางแผนเพื่อบันทึกข้อมูลของคุณ</span><button data-action="start">เริ่มวางแผน ${icon('arrow')}</button><button data-action="x-login">เข้าแผนเดิมด้วยบัญชี</button></div>` : ''}
     <div class="content-fade">${page === 'readiness' ? workspace.readinessPage() : page === 'checkin' ? workspace.receptionPage() : page === 'invitation' ? workspace.invitationPage() : page === 'workspace' ? workspace.page() : ({ overview, checklist, calendar, chat, finance: financePage, guide, notifications: notificationsPage, ai: aiPage })[page]()}</div>
-    <footer class="footer"><span>วางแผนด้วยกันกับ ${icon('heart')} ever after.</span><span>เลือกงาน → กำหนดเวลา → ทำให้เสร็จ</span></footer></main></div></div>`;
+    </main></div></div>`;
   restoreWorkspaceForms();
   if ($('.navigation')) $('.navigation').scrollTop = navigationScroll;
   if (sidebarOpen) { $('.sidebar')?.classList.add('open'); $('.mobile-menu')?.setAttribute('aria-expanded', 'true'); }
@@ -145,7 +116,7 @@ function render() {
   if (conversation) conversation.scrollTop = !scrollPosition || scrollPosition.bottom ? conversation.scrollHeight : scrollPosition.top;
 }
 function heading(title, subtitle, action = '') {
-  return `<div class="page-heading"><div><p class="eyebrow">วางแผนงานแต่ง</p><h1>${title}</h1><p>${subtitle}</p></div>${action || `<span class="date-chip">${icon('calendar')}${fmt(today(), { weekday: 'long', year: 'numeric' })}</span>`}</div>`;
+  return `<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${action || `<span class="date-chip">${icon('calendar')}${fmt(today(), { weekday: 'long', year: 'numeric' })}</span>`}</div>`;
 }
 function placeInfo(place, compact = false) {
   const links = mapUrls(place);
@@ -183,20 +154,27 @@ function overview() {
   const weekEnd = new Date(`${today()}T12:00:00+07:00`); weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
   const week = pending().filter(t => t.due.slice(0, 10) >= today() && new Date(`${t.due}+07:00`) < new Date(`${weekEnd.toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })}T23:59:59+07:00`)).length;
   const decisions = Object.values(state.decisions).filter(Boolean).length;
-  return `${heading(`วันนี้ควรทำอะไร <span style="color:#b996af;font-weight:400">♡</span>`, 'ดูงานถัดไป กำหนดเวลา และแบ่งหน้าที่ให้ชัดเจน')}
-    <section class="hero"><div class="hero-copy"><div class="hero-label">เตรียมงานให้พร้อมทีละขั้น</div><h2>เตรียมงานแต่ง<br>เริ่มทีละขั้น ทำตามลำดับ</h2><p>1. ตกลงงบและวันงาน  2. จองสถานที่และทีมงาน  3. เตรียมรายละเอียด</p><div class="hero-date">${icon('calendar')}${fmt(state.room.weddingDate, { year: 'numeric' })}<span>·</span><button data-action="settings" style="padding:0;color:inherit">${state.room.venue ? esc(state.room.venue) : 'ระบุสถานที่จัดงาน'}</button></div></div><div class="hero-count">${days >= 0 ? `<strong>${days}</strong> วันถึงวันแต่งงาน` : 'ผ่านวันแต่งงานแล้ว'}</div><img class="hero-art" src="/garden.svg" alt="ซุ้มแต่งงานท่ามกลางดอกไม้สีอ่อน"></section>
-    ${weddingVenue()}<section class="stats" aria-label="ความคืบหน้า"><div class="stat"><div class="stat-title">${icon('checklist')}งานที่ทำเสร็จ</div><div class="stat-number">${percent}<small>%</small></div><div class="progress"><span style="width:${percent}%"></span></div><div class="stat-bottom">${done} จาก ${state.tasks.length} รายการ</div></div>
-    <div class="stat"><div class="stat-title">${icon('clock')}ครบกำหนดใน 7 วันนี้</div><div class="stat-number">${week}<small>รายการ</small></div><div class="stat-bottom">${week ? 'เฉพาะงานตั้งแต่วันนี้ถึงอีก 6 วัน' : 'ยังไม่มีงานครบกำหนดในช่วงนี้'}</div></div>
-    <div class="stat"><div class="stat-title">${icon('wallet')}งบประมาณงานแต่ง</div><div class="stat-number" style="font-size:${state.room.budget > 999999 ? '22' : '27'}px">${state.room.budget ? money(state.room.budget) : '—'}<small>บาท</small></div><div class="stat-bottom"><button data-action="nav" data-id="finance" style="padding:0;color:inherit">จ่ายแล้ว ${baht(state.finance.payments.reduce((sum, p) => sum + p.amountCents, 0))} บาท · ดูการเงิน →</button></div></div>
-    <div class="stat"><div class="stat-title">${icon('chat')}หัวข้อที่มีข้อสรุป</div><div class="stat-number">${decisions}<small>/ ${state.topics.length} หัวข้อ</small></div><div class="stat-bottom">อ่านและแก้ไขได้ในหน้าคุยและจดข้อสรุป</div></div></section>
-    <div class="dashboard-grid"><section class="panel"><div class="panel-head"><div><h2>งานที่ควรเริ่มก่อน</h2><p>เรียงตามลำดับงาน เลขน้อยทำก่อน และตรวจวันครบกำหนดด้วย</p></div><button class="btn text" data-action="add-task">${icon('plus')}เพิ่มรายการ</button></div><div class="task-list">${pending().slice(0, 5).map(t => taskRow(t)).join('') || '<div class="empty">ทำงานครบแล้ว เพิ่มงานใหม่ได้เมื่อต้องการ</div>'}</div><div class="panel-foot"><span>เหลืออีก ${pending().length} รายการที่ยังไม่เสร็จ</span><button class="btn text" data-action="nav" data-id="checklist">ดูทั้งหมด ${icon('arrow')}</button></div></section>
-    <section class="panel"><div class="panel-head"><div><h2>เรื่องที่ควรตกลงให้ชัด</h2><p>เริ่มจากรูปแบบงาน งบประมาณ และสถานที่</p></div>${icon('chat')}</div><div class="topic-cards">${['vision', 'venue', 'budget'].map(id => { const t = findTopic(id); const messages = state.messages.filter(m => m.topic === id); return `<button class="topic-card" data-action="topic" data-id="${id}">${topicSymbol(t)}<div class="topic-info"><strong>${t.name}</strong><p>${esc(messages.at(-1)?.body || t.description)}</p></div>${icon('chevron')}</button>`; }).join('')}</div><p class="topics-hint">${icon('heart')}คุยแยกหัวข้อ แล้วจดข้อสรุปไว้ด้านล่าง</p><div class="panel-foot"><span>${state.messages.length} ข้อความ · ${state.topics.length} หัวข้อ</span><button class="btn text" data-action="nav" data-id="chat">ไปคุยและจดข้อสรุป ${icon('arrow')}</button></div></section>
-    <section class="panel journey"><div class="panel-head"><div><h2>ลำดับเตรียมงานแต่ง</h2><p>ทำเรื่องหลักให้ชัดก่อน แล้วค่อยเตรียมรายละเอียด</p></div><button class="btn text" data-action="nav" data-id="calendar">ดูปฏิทิน ${icon('arrow')}</button></div><div class="journey-line">${planningSteps.map(([title, detail]) => `<div class="milestone"><h3>${title}</h3><p>${detail}</p></div>`).join('')}</div></section></div>`;
+  const late = pending().filter(t => overdue(t)).sort((a, b) => a.due.localeCompare(b.due));
+  const focus = [...late, ...pending().filter(t => !overdue(t))];
+  const next = focus[0];
+  const heroNext = late.length ? `<p class="hero-next danger">${icon('clock')}<span>มี <b>${late.length} งานเลยกำหนด</b> เริ่มจาก <button type="button" data-action="edit-task" data-id="${late[0].id}">${esc(late[0].title)}</button> กำหนด ${fmt(late[0].due)} — ทำให้เสร็จหรือกดเพื่อเลื่อนวัน</span></p>`
+    : next ? `<p class="hero-next">${icon('sparkles')}<span>งานถัดไป <button type="button" data-action="edit-task" data-id="${next.id}">${esc(next.title)}</button> กำหนด ${fmt(next.due)}${next.assigneeName ? ` · ผู้รับผิดชอบ ${esc(next.assigneeName)}` : ''}</span></p>`
+    : `<p class="hero-next">${icon('check')}<span>ทำครบทุกรายการแล้ว เพิ่มงานใหม่ได้เมื่อต้องการ</span></p>`;
+  return `${heading(`วันนี้ควรทำอะไร <span style="color:#b996af;font-weight:400">♡</span>`, 'งานที่ต้องรีบทำ ความคืบหน้า และเรื่องที่ควรคุยกัน กดแต่ละการ์ดเพื่อไปหน้าที่เกี่ยวข้อง')}
+    <section class="hero"><div class="hero-copy"><h2>เตรียมงานแต่งทีละขั้น</h2>${heroNext}<div class="hero-date">${icon('calendar')}${fmt(state.room.weddingDate, { weekday: 'long', year: 'numeric' })}<span>·</span><button data-action="settings" style="padding:0;color:inherit">${state.room.venue ? esc(state.room.venue) : 'ระบุสถานที่จัดงาน'}</button></div></div><div class="hero-count">${days >= 0 ? `<strong>อีก ${days}</strong> วันถึงวันแต่งงาน` : 'ผ่านวันแต่งงานแล้ว'}</div><img class="hero-art" src="/garden.svg" alt="ซุ้มแต่งงานท่ามกลางดอกไม้สีอ่อน"></section>
+    ${weddingVenue()}<section class="stats" aria-label="ความคืบหน้า"><button type="button" class="stat" data-action="nav" data-id="checklist" aria-label="ดูรายการงานทั้งหมด"><div class="stat-title">${icon('checklist')}งานที่ทำเสร็จ</div><div class="stat-number">${percent}<small>%</small></div><div class="progress"><span style="width:${percent}%"></span></div><div class="stat-bottom">เสร็จ ${done} จาก ${state.tasks.length} รายการ · กดเพื่อดูรายการงาน →</div></button>
+    <button type="button" class="stat" data-action="nav" data-id="checklist" aria-label="ดูงานที่เลยกำหนด"><div class="stat-title">${icon('clock')}เลยกำหนด</div><div class="stat-number ${late.length ? 'text-tone-danger' : 'text-tone-success'}">${late.length}<small>รายการ</small></div><div class="stat-bottom">${late.length ? 'งานที่ผ่านวันครบกำหนดแล้ว กดเพื่อไปทำหรือเลื่อนวัน →' : 'ไม่มีงานค้างกำหนด เยี่ยมมาก'}</div></button>
+    <button type="button" class="stat" data-action="nav" data-id="calendar" aria-label="ดูปฏิทินงานสัปดาห์นี้"><div class="stat-title">${icon('calendar')}ครบกำหนดใน 7 วันนี้</div><div class="stat-number">${week}<small>รายการ</small></div><div class="stat-bottom">${week ? 'นับเฉพาะงานที่ยังไม่เสร็จ วันนี้ถึงอีก 6 วัน · กดเพื่อดูปฏิทิน →' : 'ยังไม่มีงานครบกำหนดในช่วงนี้ · กดเพื่อดูปฏิทิน →'}</div></button>
+    <button type="button" class="stat" data-action="nav" data-id="finance" aria-label="ดูงบประมาณและการจ่ายเงิน"><div class="stat-title">${icon('wallet')}งบประมาณงานแต่ง</div><div class="stat-number" style="font-size:${state.room.budget > 999999 ? '22' : '27'}px">${state.room.budget ? money(state.room.budget) : '—'}<small>บาท</small></div><div class="stat-bottom">จ่ายแล้ว ${baht(state.finance.payments.reduce((sum, p) => sum + p.amountCents, 0))} บาท · กดเพื่อดูการเงิน →</div></button></section>
+    <div class="dashboard-grid"><section class="panel"><div class="panel-head"><div><h2>งานที่ต้องทำต่อ</h2><p>งานเลยกำหนดขึ้นก่อน ตามด้วยงานลำดับถัดไป (เลขน้อยทำก่อน) กดที่ชื่องานเพื่อเปิด แก้ หรือเลื่อนกำหนด</p></div><button class="btn text" data-action="add-task">${icon('plus')}เพิ่มรายการ</button></div>${late.length ? `<div class="late-banner" role="status">${icon('clock')}มี ${late.length} งานเลยกำหนด — ทำให้เสร็จ หรือกดเข้าไปเลื่อนวันให้ตรงความจริง</div>` : ''}<div class="task-list">${focus.slice(0, 5).map(t => taskRow(t)).join('') || '<div class="empty">ทำงานครบแล้ว เพิ่มงานใหม่ได้เมื่อต้องการ</div>'}</div><div class="panel-foot"><span>เหลืออีก ${pending().length} รายการที่ยังไม่เสร็จ</span><button class="btn text" data-action="nav" data-id="checklist">ดูทั้งหมด ${icon('arrow')}</button></div></section>
+    <section class="panel"><div class="panel-head"><div><h2>เรื่องที่ควรตกลงให้ชัด</h2><p>หัวข้อคือเรื่องใหญ่ที่ต้องตัดสินใจร่วมกัน เริ่มจากรูปแบบงาน สถานที่ และงบประมาณ คุยกันแล้วกด “จดข้อสรุป” เก็บไว้</p></div>${icon('chat')}</div><div class="topic-cards">${['vision', 'venue', 'budget'].map(id => { const t = findTopic(id); const messages = state.messages.filter(m => m.topic === id); const decided = Boolean(state.decisions[id]); return `<button class="topic-card" data-action="topic" data-id="${id}">${topicSymbol(t)}<div class="topic-info"><strong>${t.name}</strong><p>${esc(decided ? `ข้อสรุป: ${state.decisions[id]}` : messages.at(-1)?.body || t.description)}</p></div>${decided ? statusBadge('task', 'done', 'สรุปแล้ว') : statusBadge('task', 'pending', 'รอคุย')}${icon('chevron')}</button>`; }).join('')}</div><p class="topics-hint">${icon('heart')}จดข้อสรุปแล้ว ${decisions} จาก ${state.topics.length} หัวข้อ · ${state.messages.length} ข้อความ</p><div class="panel-foot"><span>กดหัวข้อเพื่อเปิดแชต คุยกันแล้วกด “จดข้อสรุป” เก็บไว้กันลืม</span><button class="btn text" data-action="nav" data-id="chat">ไปคุยและจดข้อสรุป ${icon('arrow')}</button></div></section>
+    <section class="panel journey"><div class="panel-head"><div><h2>ลำดับเตรียมงานแต่ง</h2><p>ไทม์ไลน์แนะนำโดยประมาณนับจากวันแต่งงานของคุณ ทำเรื่องหลักให้ชัดก่อน แล้วค่อยเตรียมรายละเอียด</p></div><button class="btn text" data-action="nav" data-id="guide">อ่านคำอธิบายแต่ละขั้น ${icon('arrow')}</button></div><div class="journey-line">${planningSteps.map(([title, detail, when]) => `<div class="milestone"><span class="milestone-when">${when}</span><h3>${title}</h3><p>${detail}</p></div>`).join('')}</div></section></div>`;
 }
 function checklist() {
-  const tasks = state.tasks.filter(t => (filter === 'all' || (filter === 'done' ? t.done : !t.done)) && (owner === 'all' || t.owner === owner) && (topicFilter === 'all' || t.topic === topicFilter) && `${t.title} ${t.notes}`.toLowerCase().includes(search.toLowerCase())).sort(compareTasks);
+  const mine = { email: state.email, role: state.role, people: state.people || [] };
+  const tasks = state.tasks.filter(t => (filter === 'all' || (filter === 'done' ? t.done : !t.done)) && (owner === 'all' || (owner === 'mine' ? isMyTask(t, mine) : t.owner === owner)) && (topicFilter === 'all' || t.topic === topicFilter) && `${t.title} ${t.notes}`.toLowerCase().includes(search.toLowerCase())).sort(compareTasks);
   return `${heading('งานที่ต้องทำตามลำดับ', 'เริ่มจากเลขน้อยก่อน แก้ลำดับและตั้งเวลาได้เมื่อเปิดแต่ละงาน', `<button class="btn primary" data-action="add-task">${icon('plus')}เพิ่มรายการ</button>`)}
-    <div class="toolbar"><div class="search-field">${icon('search')}<input id="search" placeholder="ค้นหาชื่องานหรือรายละเอียด…" value="${esc(search)}" aria-label="ค้นหารายการ"></div><select id="owner-filter" aria-label="กรองผู้รับผิดชอบ">${[['all', 'ทุกคน'], ['both', 'ทั้งสองคน'], ['bride', `เจ้าสาว · ${state.room.bride}`], ['groom', `เจ้าบ่าว · ${state.room.groom}`]].map(([id, title]) => `<option value="${id}" ${owner === id ? 'selected' : ''}>${esc(title)}</option>`).join('')}</select><select id="topic-filter" aria-label="กรองหมวดหมู่"><option value="all">ทุกหมวดหมู่</option>${state.topics.map(t => `<option value="${t.id}" ${topicFilter === t.id ? 'selected' : ''}>${t.name}</option>`).join('')}</select></div>
+    <div class="toolbar"><div class="search-field">${icon('search')}<input id="search" placeholder="ค้นหาชื่องานหรือรายละเอียด…" value="${esc(search)}" aria-label="ค้นหารายการ"></div><select id="owner-filter" aria-label="กรองผู้รับผิดชอบ">${[['all', 'ทุกคน'], ['mine', 'งานของฉัน'], ['both', 'ทั้งสองคน'], ['bride', `เจ้าสาว · ${state.room.bride}`], ['groom', `เจ้าบ่าว · ${state.room.groom}`]].map(([id, title]) => `<option value="${id}" ${owner === id ? 'selected' : ''}>${esc(title)}</option>`).join('')}</select><select id="topic-filter" aria-label="กรองหมวดหมู่"><option value="all">ทุกหมวดหมู่</option>${state.topics.map(t => `<option value="${t.id}" ${topicFilter === t.id ? 'selected' : ''}>${t.name}</option>`).join('')}</select></div>
     <div class="toolbar"><div class="filter-tabs">${[['pending', 'ยังไม่เสร็จ'], ['done', 'เสร็จแล้ว'], ['all', 'ทั้งหมด']].map(([id, title]) => `<button class="${filter === id ? 'selected' : ''}" data-action="filter" data-id="${id}">${title} (${state.tasks.filter(t => id === 'all' || (id === 'done' ? t.done : !t.done)).length})</button>`).join('')}</div><label class="sort-label">เรียงตาม <select id="task-sort"><option value="sequence" ${taskSort === 'sequence' ? 'selected' : ''}>ลำดับที่ต้องทำ</option><option value="date" ${taskSort === 'date' ? 'selected' : ''}>วันและเวลา</option></select></label><span class="small muted">พบ ${tasks.length} รายการ</span></div><section class="panel all-tasks"><div class="task-list">${tasks.map(t => taskRow(t, true)).join('') || '<div class="empty">ไม่พบงานตามตัวกรองนี้<br>ลองเปลี่ยนตัวกรองหรือเพิ่มงานใหม่</div>'}</div></section>`;
 }
 function calendar() {
@@ -251,18 +229,20 @@ const aiPrompts = {
   budget: ['budget', 'ช่วยตรวจงบและค่าใช้จ่ายในแผน มีรายการไหนต้องถามรายละเอียดหรือกันเงินสำรองเพิ่มบ้าง'],
   venue: ['venue', 'ช่วยทำรายการคำถามที่ต้องถามสถานที่จัดงานก่อนจอง เช่น จำนวนแขก อาหาร การเดินทาง และเงื่อนไขมัดจำ'],
 };
+const aiModelLabel = model => model.startsWith('gemini:') ? `Gemini (Cloud) · ${model.slice(7)}` : `Ollama (เครื่องนี้) · ${model}`;
 function aiPage() {
   const waiting = Boolean(aiRequest);
+  const selectedIsGemini = (aiDraft.model || '').startsWith('gemini:');
   return `${heading('ปรึกษา AI ช่วยเตรียมงานแต่ง', 'ถามเรื่องลำดับงาน งบประมาณ สถานที่ หรือสิ่งที่ยังตัดสินใจไม่ได้')}
-    <section class="panel ai-panel"><div class="panel-head"><div><h2>ผู้ช่วยจาก Ollama</h2><p>${statusBadge('connection', aiChecking ? 'checking' : aiInfo.connected ? 'connected' : aiInfo.checked ? 'disconnected' : 'disabled', aiChecking ? 'กำลังตรวจการเชื่อมต่อ…' : aiInfo.connected ? `เชื่อมต่อแล้ว · มี ${aiInfo.models.length} โมเดล` : aiInfo.checked ? 'ยังเชื่อมต่อ Ollama ไม่ได้' : 'ตรวจการเชื่อมต่อเพื่อเลือกโมเดลที่ติดตั้งไว้')}</p></div><button class="btn" data-action="ai-check" ${aiChecking ? 'disabled' : ''}>ตรวจการเชื่อมต่อ</button></div>
-    <div class="ai-body">${aiInfo.error ? `<p class="form-error" role="alert">${esc(aiInfo.error)}</p>` : ''}${aiInfo.connected && !aiInfo.models.length ? '<p>Ollama ยังไม่มีโมเดล ให้ติดตั้งโมเดลบนเครื่องเซิร์ฟเวอร์ แล้วกดตรวจการเชื่อมต่ออีกครั้ง</p>' : ''}
+    <section class="panel ai-panel"><div class="panel-head"><div><h2>ผู้ช่วย AI (Ollama / Gemini)</h2><p>${statusBadge('connection', aiChecking ? 'checking' : aiInfo.connected ? 'connected' : aiInfo.checked ? 'disconnected' : 'disabled', aiChecking ? 'กำลังตรวจการเชื่อมต่อ…' : aiInfo.connected ? `เชื่อมต่อแล้ว · มี ${aiInfo.models.length} โมเดล` : aiInfo.checked ? 'ยังเชื่อมต่อผู้ช่วย AI ไม่ได้' : 'ตรวจการเชื่อมต่อเพื่อเลือกโมเดลที่พร้อมใช้งาน')}</p></div><button class="btn" data-action="ai-check" ${aiChecking ? 'disabled' : ''}>ตรวจการเชื่อมต่อ</button></div>
+    <div class="ai-body">${aiInfo.error ? `<p class="form-error" role="alert">${esc(aiInfo.error)}</p>` : ''}${aiInfo.connected && !aiInfo.models.length ? '<p>ยังไม่มีโมเดลให้เลือก ติดตั้งโมเดลใน Ollama หรือตั้ง GEMINI_API_KEY ใน .env แล้วกดตรวจการเชื่อมต่ออีกครั้ง</p>' : ''}
     <div class="ai-prompt-buttons">${[['next', 'ควรเริ่มอะไรก่อน'], ['week', 'งานใน 7 วัน'], ['budget', 'ช่วยดูงบ'], ['venue', 'คำถามก่อนจองสถานที่']].map(([id, label]) => `<button class="btn" data-action="ai-prompt" data-id="${id}" ${waiting ? 'disabled' : ''}>${label}</button>`).join('')}</div>
-    <form id="ai-form"><div class="form-grid"><div class="form-group"><label for="ai-model">โมเดล Ollama</label><select id="ai-model" name="model" ${waiting ? 'disabled' : ''} required>${aiInfo.models.length ? aiInfo.models.map(model => `<option value="${esc(model)}" ${model === aiDraft.model ? 'selected' : ''}>${esc(model)}</option>`).join('') : '<option value="">ยังไม่มีโมเดลให้เลือก</option>'}</select></div><div class="form-group"><label for="ai-topic">หัวข้อที่ต้องการคำแนะนำ</label><select id="ai-topic" name="topic" ${waiting ? 'disabled' : ''}><option value="all">ภาพรวมทุกเรื่อง</option>${state.topics.map(t => `<option value="${t.id}" ${t.id === aiDraft.topic ? 'selected' : ''}>${t.name}</option>`).join('')}</select></div>
+    <form id="ai-form"><div class="form-grid"><div class="form-group"><label for="ai-model">โมเดล AI</label><select id="ai-model" name="model" ${waiting ? 'disabled' : ''} required>${aiInfo.models.length ? aiInfo.models.map(model => `<option value="${esc(model)}" ${model === aiDraft.model ? 'selected' : ''}>${esc(aiModelLabel(model))}</option>`).join('') : '<option value="">ยังไม่มีโมเดลให้เลือก</option>'}</select></div><div class="form-group"><label for="ai-topic">หัวข้อที่ต้องการคำแนะนำ</label><select id="ai-topic" name="topic" ${waiting ? 'disabled' : ''}><option value="all">ภาพรวมทุกเรื่อง</option>${state.topics.map(t => `<option value="${t.id}" ${t.id === aiDraft.topic ? 'selected' : ''}>${t.name}</option>`).join('')}</select></div>
     <div class="form-group full"><label for="ai-question">อยากให้ AI ช่วยคิดเรื่องอะไร?</label><textarea id="ai-question" name="question" rows="5" maxlength="2000" placeholder="เช่น เหลือเวลา 3 เดือน ควรทำอะไรก่อนและควรแบ่งหน้าที่อย่างไร?" ${waiting ? 'disabled' : ''} required>${esc(aiDraft.question)}</textarea></div>
-    <div class="form-group full"><label class="toggle-label"><input id="ai-context" type="checkbox" name="includeContext" ${aiDraft.includeContext ? 'checked' : ''} ${waiting ? 'disabled' : ''}>ใช้ข้อมูลจากแผนงานแต่งนี้ประกอบคำแนะนำ</label><p class="hint">ส่งวันที่ งบ สถานที่ งานที่ยังไม่เสร็จ และข้อสรุปของแผนนี้ไปยัง Ollama ที่ผู้ดูแลตั้งไว้ คุณปิดตัวเลือกนี้เพื่อถามโดยไม่ใช้ข้อมูลในแผนได้</p></div></div>
+    <div class="form-group full"><label class="toggle-label"><input id="ai-context" type="checkbox" name="includeContext" ${aiDraft.includeContext ? 'checked' : ''} ${waiting ? 'disabled' : ''}>ใช้ข้อมูลจากแผนงานแต่งนี้ประกอบคำแนะนำ</label><p class="hint">${selectedIsGemini ? 'โมเดล Gemini ทำงานบน Google Cloud — ระบบส่งเฉพาะวันที่ งบ สถานที่ งานค้าง และยอดสรุป (ไม่ส่งชื่อบุคคลจริงหรือรายชื่อแขก) คุณปิดตัวเลือกนี้ได้' : 'ส่งวันที่ งบ สถานที่ งานที่ยังไม่เสร็จ และข้อสรุปของแผนนี้ไปยัง Ollama ที่ผู้ดูแลตั้งไว้ คุณปิดตัวเลือกนี้เพื่อถามโดยไม่ใช้ข้อมูลในแผนได้'}</p></div></div>
     <div class="button-row"><button class="btn primary" type="submit" ${waiting || !aiInfo.connected || !aiInfo.models.length || demo ? 'disabled' : ''}>${icon('sparkles')}${waiting ? 'กำลังคิดคำแนะนำ…' : 'ขอคำแนะนำ'}</button>${waiting ? '<button class="btn" type="button" data-action="ai-cancel">ยกเลิกการรอ</button>' : ''}</div></form>
     ${waiting ? '<p class="hint" role="status">กำลังให้โมเดลช่วยคิด ครั้งแรกอาจใช้เวลาโหลดโมเดล คุณเปิดหน้าอื่นในเว็บระหว่างรอได้</p>' : ''}${aiError ? `<p class="${aiCancelled ? 'notice-neutral' : 'form-error'}" role="${aiCancelled ? 'status' : 'alert'}">${esc(aiError)}</p>` : ''}</div></section>
-    ${aiAnswer ? `<section class="panel ai-panel"><div class="panel-head"><div><h2>คำแนะนำล่าสุด</h2><p>${esc(aiAnswer.model)} · ${aiAnswer.usedContext ? `ใช้บริบทแผนและงาน ${aiAnswer.includedTaskCount} รายการ` : 'ตอบจากคำถามอย่างเดียว'}</p></div><button class="btn text" data-action="ai-copy">คัดลอกคำแนะนำ</button></div><div class="ai-body"><div class="ai-answer" tabindex="0">${esc(aiAnswer.answer)}</div>${aiAnswer.truncated ? '<p class="hint">คำตอบถึงขีดจำกัดความยาวแล้ว ลองถามเจาะจงทีละเรื่องเพื่อรับรายละเอียดเพิ่ม</p>' : ''}<p class="hint">คำตอบนี้เป็นข้อเสนอให้คุณพิจารณา นำไปเพิ่มหรือแก้งานในแผนได้ตามต้องการ</p><button class="btn" data-action="nav" data-id="checklist">ไปที่งานที่ต้องทำ ${icon('arrow')}</button></div></section>` : ''}`;
+    ${aiAnswer ? `<section class="panel ai-panel"><div class="panel-head"><div><h2>คำแนะนำล่าสุด</h2><p>${esc(aiModelLabel(aiAnswer.model))} · ${aiAnswer.usedContext ? `ใช้บริบทแผนและงาน ${aiAnswer.includedTaskCount} รายการ` : 'ตอบจากคำถามอย่างเดียว'}</p></div><button class="btn text" data-action="ai-copy">คัดลอกคำแนะนำ</button></div><div class="ai-body"><div class="ai-answer" tabindex="0">${esc(aiAnswer.answer)}</div>${aiAnswer.truncated ? '<p class="hint">คำตอบถึงขีดจำกัดความยาวแล้ว ลองถามเจาะจงทีละเรื่องเพื่อรับรายละเอียดเพิ่ม</p>' : ''}<p class="hint">คำตอบนี้เป็นข้อเสนอให้คุณพิจารณา นำไปเพิ่มหรือแก้งานในแผนได้ตามต้องการ</p><button class="btn" data-action="nav" data-id="checklist">ไปที่งานที่ต้องทำ ${icon('arrow')}</button></div></section>` : ''}`;
 }
 function resetAi() {
   aiVersion++; aiRequest?.abort(); aiRequest = null; aiChecking = false;
@@ -320,18 +300,11 @@ function guide() {
 }
 
 function openModal(title, subtitle, content) {
-  modal.innerHTML = `<div class="modal-head"><div><h2 id="modal-title">${title}</h2><p>${subtitle}</p></div><button type="button" class="icon-btn" data-modal-action="close" aria-label="ปิดหน้าต่าง">${icon('close')}</button></div><div class="modal-body">${content}</div>`;
+  modal.innerHTML = modalMarkup(title, subtitle, content);
   if (!modal.open) modal.showModal();
 }
 function errorInModal(err) { let el = $('.form-error', modal); if (!el) { el = document.createElement('p'); el.className = 'form-error'; el.setAttribute('role', 'alert'); $('.modal-body', modal).append(el); } el.textContent = err.message; }
 const buttons = (save = 'บันทึก', extra = '') => `<p class="form-error" role="alert"></p><div class="modal-actions">${extra}<button type="button" class="btn" data-modal-action="close">ยกเลิก</button><button class="btn primary" type="submit">${save}</button></div>`;
-function cents(value) {
-  if (!/^\d+(?:\.\d{1,2})?$/.test(value)) throw new Error('กรุณาใส่จำนวนเงินไม่เกิน 2 ตำแหน่งทศนิยม');
-  const [whole, fraction = ''] = value.split('.');
-  const result = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
-  if (!Number.isSafeInteger(result) || result > 1e12) throw new Error('จำนวนเงินมากเกินไป');
-  return result;
-}
 function expenseModal(id) {
   if (demo) return startModal();
   const e = id ? state.finance.expenses.find(e => e.id === id) : { title: '', category: 'venue', vendor: '', amountCents: 0, due: '', notes: '', version: 1 };
@@ -343,7 +316,7 @@ function moneyEntryModal(expenseId) {
   const e = expenseId && state.finance.expenses.find(e => e.id === expenseId);
   if (expenseId && !e) return toast('รายการนี้ถูกลบแล้ว');
   const remaining = e ? e.amountCents - expensePaid(e.id) : 0;
-  openModal(e ? 'บันทึกการจ่ายเงินจริง' : 'บันทึกเงินที่ได้รับ', e ? `${esc(e.title)} · ยังต้องจ่าย ${baht(remaining)} บาท` : 'ใส่เฉพาะเงินที่ได้รับหรือเตรียมเข้ากองงานแต่งแล้ว', `<form id="money-entry-form" data-type="${e ? 'payments' : 'contributions'}"><input type="hidden" name="id" value="${crypto.randomUUID()}">${e ? `<input type="hidden" name="expense" value="${e.id}">` : ''}<div class="form-grid"><div class="form-group"><label for="entry-amount">จำนวนเงิน (บาท)</label><input id="entry-amount" name="amount" type="number" min="0.01" step="0.01" max="${e ? remaining / 100 : 10000000000}" ${e ? `value="${remaining / 100}"` : ''} required></div>${e ? `<div class="form-group"><label for="entry-kind">ประเภทการจ่าย</label><select id="entry-kind" name="kind"><option value="payment">จ่ายทั่วไป</option><option value="deposit">มัดจำ</option><option value="installment">จ่ายเป็นงวด</option><option value="final">จ่ายส่วนที่เหลือ</option></select></div>` : ''}<div class="form-group"><label for="entry-date">วันที่${e ? 'จ่ายจริง' : 'รับเงิน'}</label><input id="entry-date" name="date" type="date" value="${today()}" max="${today()}" required></div><div class="form-group full"><label for="entry-payer">${e ? 'จ่ายจากเงินของใคร' : 'แหล่งเงิน'}</label><select id="entry-payer" name="payer">${state.finance.contributors.map(c => `<option value="${c.id}">${esc(contributorName(c.id))}</option>`).join('')}</select></div><div class="form-group full"><label for="entry-notes">หมายเหตุ / เลขอ้างอิง</label><textarea id="entry-notes" name="notes" maxlength="2000" placeholder="${e ? 'เช่น มัดจำงวดแรก / เลขอ้างอิงการโอน' : 'เช่น เงินเก็บสำหรับงาน หรือเงินช่วยจากครอบครัว'}"></textarea></div></div><p class="finance-note">บันทึกข้อมูลเท่านั้น ไม่มีการโอนเงินจริง สามารถยกเลิกบันทึกที่ผิดได้ และมีประวัติการแก้ไขเก็บไว้</p>${buttons(e ? 'ยืนยันบันทึกจ่าย' : 'บันทึกเงินที่ได้รับสำหรับงานแต่ง')}</form>`);
+  openModal(e ? 'บันทึกการจ่ายเงินจริง' : 'บันทึกเงินที่ได้รับ', e ? `${e.title} · ยังต้องจ่าย ${baht(remaining)} บาท` : 'ใส่เฉพาะเงินที่ได้รับหรือเตรียมเข้ากองงานแต่งแล้ว', `<form id="money-entry-form" data-type="${e ? 'payments' : 'contributions'}"><input type="hidden" name="id" value="${crypto.randomUUID()}">${e ? `<input type="hidden" name="expense" value="${e.id}">` : ''}<div class="form-grid"><div class="form-group"><label for="entry-amount">จำนวนเงิน (บาท)</label><input id="entry-amount" name="amount" type="number" min="0.01" step="0.01" max="${e ? remaining / 100 : 10000000000}" ${e ? `value="${remaining / 100}"` : ''} required></div>${e ? `<div class="form-group"><label for="entry-kind">ประเภทการจ่าย</label><select id="entry-kind" name="kind"><option value="payment">จ่ายทั่วไป</option><option value="deposit">มัดจำ</option><option value="installment">จ่ายเป็นงวด</option><option value="final">จ่ายส่วนที่เหลือ</option></select></div>` : ''}<div class="form-group"><label for="entry-date">วันที่${e ? 'จ่ายจริง' : 'รับเงิน'}</label><input id="entry-date" name="date" type="date" value="${today()}" max="${today()}" required></div><div class="form-group full"><label for="entry-payer">${e ? 'จ่ายจากเงินของใคร' : 'แหล่งเงิน'}</label><select id="entry-payer" name="payer">${state.finance.contributors.map(c => `<option value="${c.id}">${esc(contributorName(c.id))}</option>`).join('')}</select></div><div class="form-group full"><label for="entry-notes">หมายเหตุ / เลขอ้างอิง</label><textarea id="entry-notes" name="notes" maxlength="2000" placeholder="${e ? 'เช่น มัดจำงวดแรก / เลขอ้างอิงการโอน' : 'เช่น เงินเก็บสำหรับงาน หรือเงินช่วยจากครอบครัว'}"></textarea></div></div><p class="finance-note">บันทึกข้อมูลเท่านั้น ไม่มีการโอนเงินจริง สามารถยกเลิกบันทึกที่ผิดได้ และมีประวัติการแก้ไขเก็บไว้</p>${buttons(e ? 'ยืนยันบันทึกจ่าย' : 'บันทึกเงินที่ได้รับสำหรับงานแต่ง')}</form>`);
 }
 function auditModal() {
   openModal('ประวัติการรับและจ่ายเงิน', '100 การเปลี่ยนแปลงล่าสุด พร้อมคนที่บันทึกและเวลา', `<div class="audit-list">${state.finance.audit.map(a => { const data = a.data; const label = data.title || data.after?.title || state.finance.expenses.find(e => e.id === data.expense)?.title || 'รายการเงิน'; const detail = data.after ? `${baht(data.before.amountCents)} → ${baht(data.after.amountCents)} บาท` : data.amountCents !== undefined ? `${baht(data.amountCents)} บาท` : ''; return `<article><span class="pill">${financeActionNames[a.action]}</span><strong>${esc(label)}</strong><p>${esc(detail)}</p><small>${esc(name(a.role))} · ${fmt(a.created, { hour: '2-digit', minute: '2-digit' })}</small></article>`; }).join('') || '<p class="empty">ยังไม่มีการเปลี่ยนแปลง</p>'}</div>`);
@@ -469,7 +442,7 @@ $('#app').addEventListener('input', e => {
   if (e.target.id === 'expense-search') { expenseSearch = e.target.value; render(); }
 });
 $('#app').addEventListener('change', e => {
-  if (e.target.id === 'ai-model') aiDraft.model = e.target.value;
+  if (e.target.id === 'ai-model') { aiDraft.model = e.target.value; render(); }
   if (e.target.id === 'ai-topic') aiDraft.topic = e.target.value;
   if (e.target.id === 'ai-context') aiDraft.includeContext = e.target.checked;
   if (e.target.id === 'task-sort') { taskSort = e.target.value; render(); }
@@ -551,7 +524,7 @@ modal.addEventListener('click', async event => {
       if (demo) return startModal();
       const t = state.tasks.find(t => t.id === button.dataset.id);
       button.disabled = true;
-      await api(`tasks/${t.id}`, 'PATCH', { done: !t.done }); await refresh(true); modal.close(); toast('อัปเดตรายการแล้ว');
+      await api(`tasks/${t.id}`, 'PATCH', { done: !t.done, version: t.version }); await refresh(true); modal.close(); toast('อัปเดตรายการแล้ว');
     }
   } catch (err) { if (button.isConnected) button.disabled = false; errorInModal(err); }
 });
@@ -572,11 +545,11 @@ modal.addEventListener('submit', async event => {
     if (formId === 'start-form') {
       workspace.reset();
       resetAi();
-      await api('start', 'POST', data); drafts.clear(); demo = false; page = 'overview'; busy = false; await refresh(true); modal.close(); toast('สร้างแผนแล้ว ส่งลิงก์ให้คู่ของคุณได้เลย'); await inviteModal();
+      await api('start', 'POST', data); drafts.clear(); demo = false; stateEtag = ''; lastState = ''; page = 'overview'; busy = false; await refresh(true); modal.close(); toast('สร้างแผนแล้ว ส่งลิงก์ให้คู่ของคุณได้เลย'); await inviteModal();
     } else if (formId === 'join-form') {
       workspace.reset();
       resetAi();
-      await api('join', 'POST', { invite: pendingInvite, role: data.role }); drafts.clear(); demo = false; pendingInvite = null; history.replaceState(null, '', location.pathname); page = 'overview'; busy = false; await refresh(true); modal.close(); toast('เข้าร่วมแผนงานแต่งแล้ว');
+      await api('join', 'POST', { invite: pendingInvite, role: data.role }); drafts.clear(); demo = false; stateEtag = ''; lastState = ''; pendingInvite = null; history.replaceState(null, '', location.pathname); page = 'overview'; busy = false; await refresh(true); modal.close(); toast('เข้าร่วมแผนงานแต่งแล้ว');
     } else {
       if (formId === 'expense-form') {
         const { amount, deposit, ...details } = data;

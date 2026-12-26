@@ -225,7 +225,7 @@ test('member rights restrict writes, private finance, guest tokens and can be re
     await a('manage/guests', 'POST', { name: 'Guest' });
     const invite = await a('members/invite', 'POST', { access: 'coordinator' }); const viewer = f.client();
     assert.equal((await viewer('members/join', 'POST', { token: invite.data.token })).status, 200);
-    assert.equal((await viewer('members/join', 'POST', { token: invite.data.token })).status, 404);
+    assert.equal((await f.client()('members/join', 'POST', { token: invite.data.token })).status, 200, 'helper invite links stay reusable by more than one person');
     const state = (await viewer('state')).data; assert.equal(state.access, 'coordinator'); assert.deepEqual(state.finance.expenses, []);
     assert.equal((await viewer('invite')).status, 403);
     assert.equal((await viewer('manage/guests', 'POST', { name: 'Bad' })).status, 403);

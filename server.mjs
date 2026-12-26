@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
-import { randomBytes, randomUUID, createHash } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, extname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -20,12 +20,15 @@ import { createLineChat } from './lib/line-chat.mjs';
 import { createQuestionInterpreter } from './lib/line-questions.mjs';
 import { createWorkspaceApi } from './lib/workspace-api.mjs';
 import { canAccess } from './public/permissions.js';
+import { clientIp, sendJsonWithEtag } from './lib/shared/http.mjs';
+import { fail } from './lib/shared/errors.mjs';
+import { sha256 } from './lib/shared/validate.mjs';
+import { createDbHelpers } from './lib/shared/db.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 try { process.loadEnvFile(join(root, '.env')); } catch (err) { if (err.code !== 'ENOENT') throw err; }
 const token = () => randomBytes(32).toString('base64url');
-const hash = value => createHash('sha256').update(value).digest('hex');
-const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
+const hash = sha256;
 function string(value, name, max = 200, allowEmpty = false) {
   if (typeof value !== 'string' || (!allowEmpty && !value.trim()) || value.length > max) fail(400, `${name}ไม่ถูกต้อง`);
   return value.trim();
@@ -46,10 +49,10 @@ function mapUrl(value) {
   return result;
 }
 
-export function createApp({ dbPath = process.env.DB_PATH || resolve(root, process.env.DATA_DIR || 'data', 'wedding.sqlite'), notificationOptions = {}, scheduleNotifications = true, aiOptions = {}, backupOptions = {}, calendarOptions = {}, lineChatOptions = {}, scheduleJobs = false } = {}) {
+export function createApp({ dbPath = process.env.DB_PATH || resolve(root, process.env.DATA_DIR || 'data', 'wedding.sqlite'), notificationOptions = {}, scheduleNotifications = true, aiOptions = {}, backupOptions = {}, calendarOptions = {}, accessOptions = {}, lineChatOptions = {}, scheduleJobs = false } = {}) {
   if (dbPath !== ':memory:') mkdirSync(dirname(resolve(dbPath)), { recursive: true });
   const db = new DatabaseSync(dbPath);
-  db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
+  db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY, invite TEXT UNIQUE NOT NULL, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, room TEXT NOT NULL REFERENCES rooms(id), role TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, room TEXT NOT NULL REFERENCES rooms(id), data TEXT NOT NULL);
@@ -60,13 +63,10 @@ export function createApp({ dbPath = process.env.DB_PATH || resolve(root, proces
   const finance = createFinance(db);
   const notifications = createNotifications(db, notificationOptions);
   const advisor = createAdvisor(aiOptions);
-  const access = createAccess(db), records = createRecords(db), media = createMedia(db);
+  const access = createAccess(db, accessOptions), records = createRecords(db), media = createMedia(db);
   const taskWork = createTaskWork(db, records);
   const backups = createBackups(db, dbPath, backupOptions), calendar = createGoogleCalendar(db, calendarOptions);
-  const get = (sql, ...args) => db.prepare(sql).get(...args);
-  const all = (sql, ...args) => db.prepare(sql).all(...args);
-  const run = (sql, ...args) => db.prepare(sql).run(...args);
-  const transaction = fn => { db.exec('BEGIN IMMEDIATE'); try { const result = fn(); db.exec('COMMIT'); return result; } catch (err) { db.exec('ROLLBACK'); throw err; } };
+  const { get, all, run, atomic: transaction } = createDbHelpers(db);
   // Legacy task JSON is left byte-for-byte unchanged; missing fields get read-time defaults.
   function session(req) {
     const cookie = (req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith('wedding_session='))?.slice(16);
@@ -94,19 +94,20 @@ export function createApp({ dbPath = process.env.DB_PATH || resolve(root, proces
   }
   function state(s) {
     const room = JSON.parse(get('SELECT data FROM rooms WHERE id=?', s.room).data);
+    const email = s.account ? get('SELECT email FROM accounts WHERE id=?', s.account)?.email || '' : '';
     const privateAccess = !s.access || s.access === 'owner';
     const financial = privateAccess ? finance.state(s.room) : { categories: financeCategories, contributors, expenses: [], payments: [], contributions: [], audit: [] };
     if (!privateAccess) room.budget = 0;
     const planning = canAccess(s.access || 'owner', 'tasks');
-    return { room, role: s.role, access: s.access || 'owner', topics: planning ? topics : [], sources: planning ? sources : [], finance: financial, people: planning ? taskWork.people(s.room) : [],
-      tasks: planning ? taskWork.decorate(s.room, taskWork.raw(s.room).map((t, i) => ({ id: t.id, order: i + 1, reminderMinutes: null, ...t.data }))) : [],
+    return { room, role: s.role, access: s.access || 'owner', email, topics: planning ? topics : [], sources: planning ? sources : [], finance: financial, people: planning ? taskWork.people(s.room) : [],
+      tasks: planning ? taskWork.decorate(s.room, taskWork.raw(s.room).map((t, i) => ({ id: t.id, version: t.version, order: i + 1, reminderMinutes: null, ...t.data }))) : [],
       notifications: privateAccess ? { ...notifications.status(s.room), chat: lineChat.status(s.room) } : { configured: false, enabled: false, connected: false },
       messages: privateAccess ? all('SELECT id,topic,role,body,created FROM messages WHERE room=? ORDER BY id', s.room) : [],
       decisions: privateAccess ? Object.fromEntries(all('SELECT topic,body FROM decisions WHERE room=?', s.room).map(d => [d.topic, d.body])) : {} };
   }
   const guestOps = createGuestOps(db, records);
   const lineChat = createLineChat(db, (room, includeFinance) => ({ room: JSON.parse(get('SELECT data FROM rooms WHERE id=?', room).data), tasks: taskWork.decorate(room, taskWork.raw(room).map(t => ({ id: t.id, ...t.data }))), people: taskWork.people(room), guests: records.list(room, 'guests'), tables: records.list(room, 'tables'), vendors: records.list(room, 'vendors'), timeline: records.list(room, 'timeline'), meals: guestOps.catering(room), ...(includeFinance ? { finance: finance.state(room) } : {}) }), { ...notificationOptions, interpreter: createQuestionInterpreter(aiOptions), onLeave: room => notifications.disconnect(room), ...lineChatOptions });
-  const workspace = createWorkspaceApi({ db, records, access, media, backups, calendar, advisor, state, session, setSession, taskWork, backupKey: backupOptions.adminKey ?? process.env.BACKUP_ADMIN_KEY });
+  const workspace = createWorkspaceApi({ db, records, access, media, backups, calendar, advisor, state, session, setSession, taskWork, guestOps, backupKey: backupOptions.adminKey ?? process.env.BACKUP_ADMIN_KEY });
   const buckets = new Map();
   const server = http.createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -129,12 +130,12 @@ export function createApp({ dbPath = process.env.DB_PATH || resolve(root, proces
       if (path === '/api/preview' && req.method === 'GET') {
         const d = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 180);
         const weddingDate = d.toISOString().slice(0, 10);
-        return json(200, { room: { bride: 'เรา', groom: 'เธอ', weddingDate, venue: '', budget: 0 }, role: 'bride', topics, sources, tasks: seedTasks(weddingDate).map((t, i) => ({ id: `preview-${i}`, ...t })), messages: [], decisions: {}, finance: { categories: financeCategories, contributors, expenses: [], payments: [], contributions: [], audit: [] } });
+        return json(200, { room: { bride: 'เรา', groom: 'เธอ', weddingDate, venue: '', budget: 0 }, role: 'bride', topics, sources, tasks: seedTasks(weddingDate).map((t, i) => ({ id: `preview-${i}`, ...t })), messages: [], decisions: {}, googleLogin: access.googleConfigured(), finance: { categories: financeCategories, contributors, expenses: [], payments: [], contributions: [], audit: [] } });
       }
       if (!path.startsWith('/api/')) {
         if (req.method !== 'GET' && req.method !== 'HEAD') fail(405, 'Method not allowed');
-        const files = { '/': 'index.html', '/app.js': 'app.js', '/workspace.js': 'workspace.js', '/operations.js': 'operations.js', '/guest-tools.js': 'guest-tools.js', '/guest-utils.js': 'guest-utils.js', '/guest-summary.js': 'guest-summary.js', '/navigation.js': 'navigation.js', '/permissions.js': 'permissions.js', '/semantic-ui.js': 'semantic-ui.js', '/table-picker.js': 'table-picker.js', '/seating-views.js': 'seating-views.js', '/semantic.css': 'semantic.css', '/invitation-bridge.js': 'invitation-bridge.js', '/qr-reader.js': '../node_modules/jsqr/dist/jsQR.js', '/calendar.js': 'calendar.js', '/locations.js': 'locations.js', '/styles.css': 'styles.css', '/garden.svg': 'garden.svg', '/favicon.svg': 'favicon.svg' };
-        if (!files[path]) fail(404, 'ไม่พบหน้านี้');
+        const files = { '/': 'index.html', '/app.js': 'app.js', '/ui-helpers.js': 'ui-helpers.js', '/public-pages.js': 'public-pages.js', '/workspace.js': 'workspace.js', '/operations.js': 'operations.js', '/guest-tools.js': 'guest-tools.js', '/guest-utils.js': 'guest-utils.js', '/guest-summary.js': 'guest-summary.js', '/navigation.js': 'navigation.js', '/permissions.js': 'permissions.js', '/semantic-ui.js': 'semantic-ui.js', '/table-picker.js': 'table-picker.js', '/seating-views.js': 'seating-views.js', '/task-filter.js': 'task-filter.js', '/semantic.css': 'semantic.css', '/invitation-bridge.js': 'invitation-bridge.js', '/qr-reader.js': '../node_modules/jsqr/dist/jsQR.js', '/calendar.js': 'calendar.js', '/locations.js': 'locations.js', '/styles.css': 'styles.css', '/garden.svg': 'garden.svg', '/favicon.svg': 'favicon.svg' };
+        if (!Object.hasOwn(files, path)) fail(404, 'ไม่พบหน้านี้');
         const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
         const bytes = req.method === 'HEAD' ? undefined : readFileSync(join(root, 'public', files[path]));
         res.writeHead(200, { 'Content-Type': `${types[extname(files[path])]}; charset=utf-8`, 'Cache-Control': 'no-cache' });
@@ -148,7 +149,7 @@ export function createApp({ dbPath = process.env.DB_PATH || resolve(root, proces
           let host; try { host = new URL(req.headers.origin).host; } catch { fail(403, 'Origin ไม่ถูกต้อง'); }
           if (host !== req.headers.host) fail(403, 'ไม่อนุญาตคำขอข้ามเว็บไซต์');
         }
-        const key = req.socket.remoteAddress;
+        const key = clientIp(req);
         const now = Date.now();
         const bucket = buckets.get(key);
         if (bucket && bucket.until > now) { if (++bucket.count > 180) fail(429, 'ลองใหม่อีกสักครู่'); }
@@ -212,7 +213,7 @@ export function createApp({ dbPath = process.env.DB_PATH || resolve(root, proces
         const result = finance.route(path, req.method, await body(req), s);
         return json(result.status, result.data);
       }
-      if (path === '/api/state' && req.method === 'GET') return json(200, state(s));
+      if (path === '/api/state' && req.method === 'GET') return sendJsonWithEtag(req, res, 200, state(s));
       if (path === '/api/invite' && req.method === 'GET') return json(200, { invite: get('SELECT invite FROM rooms WHERE id=?', s.room).invite });
       if (path === '/api/invite' && req.method === 'POST') { await body(req); const invite = token(); run('UPDATE rooms SET invite=? WHERE id=?', invite, s.room); return json(200, { invite }); }
       if (path === '/api/room' && req.method === 'PATCH') {

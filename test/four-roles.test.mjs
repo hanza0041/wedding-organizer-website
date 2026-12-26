@@ -102,7 +102,7 @@ test('legacy family members and invitations migrate without elevating retired vi
   const db = new DatabaseSync(':memory:');
   db.exec("PRAGMA foreign_keys=ON; CREATE TABLE rooms(id TEXT PRIMARY KEY); CREATE TABLE sessions(token TEXT PRIMARY KEY,room TEXT,role TEXT); INSERT INTO rooms VALUES('ours'); INSERT INTO sessions VALUES('family-session','ours','bride'),('viewer-session','ours','bride'),('owner-session','ours','groom');");
   createAccess(db);
-  db.exec("INSERT INTO session_access VALUES('family-session',NULL,'family'),('viewer-session',NULL,'viewer'); INSERT INTO accounts VALUES('family-account','family@example.com','unused','now'),('viewer-account','viewer@example.com','unused','now'); INSERT INTO memberships VALUES('family-account','ours','family','bride'),('viewer-account','ours','viewer','bride'); INSERT INTO member_invites VALUES('family-invite','ours','family-link','family','2099-01-01',0),('viewer-invite','ours','viewer-link','viewer','2099-01-01',0)");
+  db.exec("INSERT INTO session_access VALUES('family-session',NULL,'family'),('viewer-session',NULL,'viewer'); INSERT INTO accounts(id,email,password,created) VALUES('family-account','family@example.com','unused','now'),('viewer-account','viewer@example.com','unused','now'); INSERT INTO memberships VALUES('family-account','ours','family','bride'),('viewer-account','ours','viewer','bride'); INSERT INTO member_invites(id,room,token,access,expires,used,joins) VALUES('family-invite','ours','family-link','family','2099-01-01',0,0),('viewer-invite','ours','viewer-link','viewer','2099-01-01',0,0)");
   try {
     const access = createAccess(db);
     assert.equal(access.resolve(db.prepare('SELECT * FROM sessions WHERE token=?').get('family-session')).access, 'guest_manager');

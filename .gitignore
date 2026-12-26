@@ -6,3 +6,5 @@ offsite-staging/
 node_modules/
 *.log
 test-artifacts/
+*.xlsx
+*.xls

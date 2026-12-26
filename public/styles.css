@@ -289,3 +289,19 @@ input::placeholder, textarea::placeholder { color: #737373; opacity: 1; }
 .vendor-actions .btn{font-size:12px;padding:6px 10px;white-space:nowrap}
 .checkin-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
 .checkin-actions .btn{padding:8px 14px;font-size:13px;flex:0 0 auto}
+
+button.stat{width:100%;text-align:left;cursor:pointer;transition:.15s;color:inherit}
+button.stat:hover{border-color:#c9b9d2;transform:translateY(-1px);box-shadow:0 6px 20px #44304d12}
+.hero p.hero-next{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.8;color:var(--ink);margin:12px 0 20px;max-width:430px}
+.hero p.hero-next .ico{width:18px;height:18px;margin-top:4px;color:var(--purple);flex-shrink:0}
+.hero p.hero-next b{font-weight:700}
+.hero p.hero-next button{color:var(--purple-dark);font-weight:700;text-decoration:underline;padding:0}
+.hero p.hero-next.danger{color:#a13737}
+.hero p.hero-next.danger .ico,.hero p.hero-next.danger button{color:#a13737}
+.late-banner{display:flex;align-items:flex-start;gap:9px;padding:12px 22px;background:#fcf0ed;border-bottom:1px solid #f0dcd7;color:#a13737;font-size:12px;font-weight:600;line-height:1.7}
+.late-banner .ico{width:16px;height:16px;margin-top:3px;flex-shrink:0}
+.milestone-when{display:inline-block;font-size:11px;font-weight:600;color:var(--purple-dark);background:var(--lavender);border-radius:6px;padding:2px 9px;margin-bottom:7px}
+.topic-card [data-status-domain]{flex-shrink:0}
+@media(max-width:640px){.hero p.hero-next{font-size:13px;max-width:none}.late-banner{padding:11px 17px}.stat-bottom{line-height:1.7}}
+
+.brand-wrap{margin-bottom:26px}

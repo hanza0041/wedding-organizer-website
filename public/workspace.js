@@ -7,10 +7,11 @@ import { visibleMenuGroups, allowedWorkspaceTabs } from './navigation.js';
 import { accessRoles, canAccess } from './permissions.js';
 import { tableChoices, tableSelectOptions, tableCards } from './table-picker.js';
 import { createSeatingViews } from './seating-views.js';
+import { publicEventHtml, seatPageHtml, seatResultsHtml, googleRoomsHtml } from './public-pages.js';
 export function createWorkspace(c) {
   const { api, esc, toast, openModal } = c;
   const guestSummary = createGuestSummary({ esc, render: c.render });
-  let data = null, tab = 'guests', loading = false, busy = false, proposal = null, backupKey = '', backupItems = [], publicData = null, publicKind = '', publicToken = '', generation = 0, dragGuestId = '';
+  let data = null, manageEtag = '', tab = 'guests', loading = false, busy = false, proposal = null, backupKey = '', backupItems = [], publicData = null, publicKind = '', publicToken = '', pendingGoogle = '', generation = 0, dragGuestId = '';
   const roleNames = Object.fromEntries(Object.entries(accessRoles).map(([id, role]) => [id, role.label]));
   const labels = { readiness: 'ความพร้อมวันงาน', daypack: 'ชุดเอกสารวันงาน', people: 'ผู้ช่วยและเงื่อนไขงาน', history: 'ประวัติ/ถังขยะ', portals: 'หน้าผู้ให้บริการ', guests: 'รายชื่อแขก', import: 'นำเข้า/ส่งออกแขก', catering: 'สรุปอาหาร', followups: 'ติดตาม RSVP', seating: 'จัดโต๊ะและที่นั่งร่าง', 'seating-status': 'สถานะแขกแยกตามโต๊ะ', vendors: 'สถานที่/ทีมงาน', timeline: 'กำหนดการวันงาน', gifts: 'ซองและของขวัญ', photos: 'ภาพและเอกสาร', event: 'หน้าเชิญแขก', account: 'บัญชีและสิทธิ์', backups: 'สำรอง/กู้คืน', sync: 'Google Calendar', ai: 'ประวัติและเครื่องมือ AI' };
   const kinds = { guests: 'guests', seating: 'tables', 'seating-status': 'guests', vendors: 'vendors', timeline: 'timeline', gifts: 'gifts' };
@@ -30,12 +31,27 @@ export function createWorkspace(c) {
     if (loading || busy || c.isDemo() || publicKind) return;
     loading = true;
     const version = generation;
-    try { const next = await api('manage'); if (version !== generation) return; const changed = JSON.stringify(next) !== JSON.stringify(data); data = next; if (render || changed && c.isVisible()) c.render(); if (render || changed) syncTableControls(); await guestTools.load(activeTool(), render); await operations.load(activeOperation(), render); }
+    try {
+      const res = await api('manage', 'GET', undefined, { withEtag: true, headers: !render && manageEtag ? { 'If-None-Match': manageEtag } : {} });
+      if (version !== generation) return;
+      let changed = false;
+      if (!res?.__notModified) {
+        const hasEnvelope = Boolean(res && Object.hasOwn(res, '__etag'));
+        const next = hasEnvelope ? res.data : res;
+        manageEtag = hasEnvelope ? (res.__etag || '') : '';
+        changed = JSON.stringify(next) !== JSON.stringify(data);
+        data = next;
+      }
+      if (render || changed && c.isVisible()) c.render();
+      if (render || changed) syncTableControls();
+      await guestTools.load(activeTool(), render);
+      await operations.load(activeOperation(), render);
+    }
     catch (e) { if (render) toast(e.message, 'danger'); }
     finally { if (version === generation) loading = false; }
   }
   const fullUrl = (kind, token) => `${location.origin}/#${kind}=${token}`;
-  function share(kind, token) { const url = fullUrl(kind, token); openModal('ลิงก์สำหรับผู้รับ', 'ส่งให้เฉพาะแขกหรือสมาชิกที่ต้องการ', `<input class="share-input" id="x-share-url" readonly value="${esc(url)}"><div class="qr-box">${['event', 'guest'].includes(kind) ? `<img src="/api/public/${kind}/${encodeURIComponent(token)}/qr" width="220" height="220" alt="QR code สำหรับเปิดลิงก์">` : ''}</div><p class="hint">ลิงก์แขกใช้ตอบรับและเช็กอินเฉพาะคนนี้ ส่วนลิงก์สมาชิกใช้ได้ครั้งเดียวภายใน 7 วัน</p>${button('copy', 'คัดลอกลิงก์')}`); }
+  function share(kind, token) { const url = fullUrl(kind, token); openModal('ลิงก์สำหรับผู้รับ', 'ส่งให้เฉพาะแขกหรือสมาชิกที่ต้องการ', `<input class="share-input" id="x-share-url" readonly value="${esc(url)}"><div class="qr-box">${['event', 'guest'].includes(kind) ? `<img src="/api/public/${kind}/${encodeURIComponent(token)}/qr" width="220" height="220" alt="QR code สำหรับเปิดลิงก์">` : ''}</div><p class="hint">ลิงก์แขกใช้ตอบรับและเช็กอินเฉพาะคนนี้ ส่วนลิงก์ผู้ช่วยหนึ่งลิงก์ใช้เข้าได้หลายคนภายใน 7 วัน หรือจนกว่าเจ้าของจะยกเลิกลิงก์</p>${button('copy', 'คัดลอกลิงก์')}`); }
   function form(title, id, content, recordId = '') { openModal(title, 'ตรวจข้อมูลแล้วกดบันทึก', `<form id="x-${id}" data-id="${esc(recordId)}"><div class="form-grid">${content}</div><p class="form-error" role="alert"></p><div class="modal-actions"><button class="btn" type="button" data-modal-action="close">ยกเลิก</button><button class="btn primary" type="submit">บันทึก</button></div></form>`); }
   function draftGuest(formEl) {
     const old = data.guests.find(g => g.id === formEl.dataset.id) || {};
@@ -139,15 +155,16 @@ export function createWorkspace(c) {
   }
   function photosPage() { return `<p>รองรับ JPG, PNG, PDF และ TXT ไม่เกิน 3 MB ต่อไฟล์ รวม 100 MB ต่อแผน ไฟล์เก็บในฐานข้อมูลเดียวกันและรวมใน snapshot สำรอง</p><form id="x-upload"><div class="form-grid">${input('kind', 'ประเภท', 'document', 'text', [['document', 'เอกสาร'], ['photo', 'ภาพอัลบั้ม']])}${input('vendor', 'เชื่อมสถานที่/ทีมงาน', '', 'text', [['', 'ไม่เชื่อม'], ...data.vendors.map(v => [v.id, v.name])])}<div class="form-group full"><label for="x-upload-file">ไฟล์</label><input id="x-upload-file" name="file" type="file" accept=".pdf,.txt,.jpg,.jpeg,.png" required></div></div><button class="btn primary">อัปโหลด</button></form><div class="photo-grid">${data.files.map(f => `<article>${f.mime.startsWith('image/') ? `<img loading="lazy" src="/api/files/${f.id}" alt="${esc(f.name)}">` : ''}<p>${esc(f.name)} · ${Math.ceil(f.size / 1024)} KB</p><p>${statusBadge('photo', f.status, f.status === 'approved' ? 'อนุมัติแล้ว' : 'รออนุมัติ')} · ${esc(data.vendors.find(v => v.id === f.vendor)?.name || '')}</p><a href="/api/files/${f.id}" target="_blank" rel="noopener">เปิด/ดาวน์โหลด</a>${f.kind === 'photo' ? button('moderate', f.status === 'approved' ? 'ซ่อนภาพ' : 'อนุมัติภาพ', f.id) : ''}${button('file-delete', 'ลบไฟล์', f.id)}</article>`).join('')}</div>`; }
   function eventPage() { const s = data.settings; return `${statusBadge('connection', s.published ? 'connected' : 'disabled', s.published ? 'เปิดหน้าเชิญแล้ว' : 'ยังไม่เผยแพร่หน้าเชิญ')}<p>แขกเห็นเฉพาะหน้าเชิญของงาน ข้อมูลตอบรับของตัวเอง และภาพที่อนุมัติแล้ว</p><form id="x-event"><input type="hidden" name="version" value="${s.version}"><div class="form-grid">${input('title', 'ชื่องาน', s.title)}${input('dressCode', 'การแต่งกาย', s.dressCode)}${input('story', 'ข้อความต้อนรับ/เรื่องราว', s.story, 'textarea')}${input('parking', 'ที่จอดรถ/การเดินทาง', s.parking, 'textarea')}${input('faq', 'คำถามที่พบบ่อย', s.faq, 'textarea')}${input('published', 'เปิดหน้าเชิญ', s.published, 'checkbox')}${input('photosEnabled', 'เปิดให้แขกส่งภาพ (ต้องอนุมัติก่อนแสดง)', s.photosEnabled, 'checkbox')}</div><button class="btn primary">บันทึกหน้าเชิญ</button></form>${s.published && s.token ? button('event-link', 'ลิงก์หน้าเชิญและ QR สำหรับอัลบั้ม') : ''}`; }
-  function accountPage() { const p = data.profile; return `<h3>${p.email ? esc(p.email) : 'ยังไม่ผูกบัญชี'} · ${statusBadge('role', p.access, roleNames[p.access])}</h3><p>${esc(accessRoles[p.access]?.description || '')}</p><div class="button-row">${!p.email ? button('register', 'ผูกอีเมลและรหัสผ่านกับแผนนี้') : ''}${button('login', 'เข้าสู่ระบบอีกบัญชี')}${button('recover', 'กู้บัญชีด้วยรหัสกู้คืน')}${button('logout', 'ออกจากแผนนี้')}</div>${owner() ? `<h3>ชวนผู้ช่วยและกำหนดหน้าที่</h3><p>เจ้าบ่าว–เจ้าสาวเป็นเจ้าของงาน สำหรับผู้ช่วยให้เลือกหน้าที่ที่จำเป็น ครอบครัวที่ช่วยดูแลญาติให้เลือก “ผู้ดูแลแขก”</p>${button('member-invite', 'สร้างลิงก์เชิญผู้ช่วย')}<div class="workspace-list">${p.members.map(m => `<article>${esc(m.email)} · ${statusBadge('role', m.access, roleNames[m.access])}${button('member-revoke', 'ถอนสิทธิ์', m.id)}</article>`).join('')}</div>` : ''}`; }
+  const expireLabel = value => new Date(value).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  function accountPage() { const p = data.profile; return `<h3>${p.email ? esc(p.email) : 'ยังไม่ผูกบัญชี'} · ${statusBadge('role', p.access, roleNames[p.access])}${p.googleLinked ? ` · ${statusBadge('connection', 'connected', 'เข้าด้วย Google ได้')}` : ''}</h3><p>${esc(accessRoles[p.access]?.description || '')}</p><div class="button-row">${!p.email ? button('register', 'ผูกอีเมลและรหัสผ่านกับแผนนี้') + (p.googleLogin ? button('google-link', 'ผูกบัญชีด้วย Google กับแผนนี้') : '') : ''}${button('login', 'เข้าสู่ระบบอีกบัญชี')}${p.googleLogin ? button('google-login', 'เข้าสู่ระบบด้วย Google') : ''}${button('recover', 'กู้บัญชีด้วยรหัสกู้คืน')}${button('logout', 'ออกจากแผนนี้')}</div>${owner() ? `<h3>ชวนผู้ช่วยและกำหนดหน้าที่</h3><p>เจ้าบ่าว–เจ้าสาวเป็นเจ้าของงาน สำหรับผู้ช่วยให้เลือกหน้าที่ที่จำเป็น ครอบครัวที่ช่วยดูแลญาติให้เลือก “ผู้ดูแลแขก”</p>${button('member-invite', 'สร้างลิงก์เชิญผู้ช่วย')}<p class="hint">ลิงก์ผู้ช่วยหนึ่งลิงก์ใช้เข้าได้หลายคนภายใน 7 วัน กด “ดูลิงก์อีกครั้ง” เพื่อคัดลอกส่งเพิ่มได้ตลอด จนกว่าลิงก์จะหมดอายุหรือคุณกด “ยกเลิกลิงก์”</p><div class="workspace-list">${p.members.map(m => `<article>${esc(m.email)} · ${statusBadge('role', m.access, roleNames[m.access])}${m.expires ? ` · <small>ลิงก์หมดอายุ ${esc(expireLabel(m.expires))}${Number.isInteger(m.joins) ? ` · ใช้เข้าแล้ว ${m.joins} ครั้ง` : ''}</small>` : ''}<div class="button-row">${m.token ? button('member-link', 'ดูลิงก์อีกครั้ง', m.token) : ''}${button('member-revoke', m.token ? 'ยกเลิกลิงก์' : 'ถอนสิทธิ์', m.id)}</div></article>`).join('')}</div>` : ''}`; }
   function backupPage() { return `<p>การสำรองนี้รวมทุกแผนและไฟล์ในเครื่อง จึงต้องใช้กุญแจผู้ดูแลจาก BACKUP_ADMIN_KEY ใน .env เพื่อป้องกันข้อมูลของคู่คนอื่น</p><form id="x-backup-key">${input('key', 'กุญแจผู้ดูแลเครื่อง', '', 'password')}<button class="btn primary">เปิดรายการสำรอง</button></form><p>สำรองอัตโนมัติทุกวันหลัง 03:00 น. เวลาไทยเมื่อเปิด BACKUP_AUTO และเซิร์ฟเวอร์ทำงาน</p>${backupKey ? button('backup-create', 'สำรองตอนนี้') : ''}<div class="workspace-list">${backupItems.map(b => `<article><h3>${esc(b.created)}</h3><p>${esc(b.reason)}</p>${button('backup-download', 'ดาวน์โหลด', b.id)}${button('backup-restore', 'กู้คืนเป็นฐานใหม่', b.id)}</article>`).join('')}</div><p class="hint">การกู้คืนจะสร้างไฟล์ฐานใหม่แยกจากของเดิม ให้หยุดแอปแล้วเปลี่ยนโฟลเดอร์ข้อมูลตามผลลัพธ์ ระบบไม่เขียนทับฐานที่กำลังใช้อยู่</p>${operations.page('backups')}`; }
   function syncPage() { const s = data.calendar; return `<h3>${statusBadge('connection', s.connected ? 'connected' : 'disconnected', s.connected ? 'เชื่อมต่อ Google Calendar แล้ว' : 'ยังไม่ได้เชื่อมต่อ Google Calendar')}</h3><p>แก้งานในเว็บแล้วอัปเดตใน Google Calendar อัตโนมัติทุกนาที ใช้เฉพาะอีเวนต์ที่เว็บสร้าง ไม่แก้อีเวนต์อื่นในบัญชี</p><p class="hint">การซิงก์เป็นทางเดียวจากเว็บไป Google การแก้ใน Google จะไม่ย้อนกลับมาเว็บ</p>${s.configured ? button('google-connect', s.connected ? 'เชื่อมต่อ Google ใหม่' : 'เชื่อมต่อ Google') : '<p>ตั้ง GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, PUBLIC_BASE_URL และ APP_SECRET ก่อน ตามคู่มือ</p>'}${s.connected ? button('google-enable', s.enabled ? 'หยุดซิงก์' : 'เปิดซิงก์อัตโนมัติ') + button('google-sync', 'ซิงก์ตอนนี้', '', s.enabled ? '' : 'disabled') + button('google-disconnect', 'ตัดการเชื่อมต่อ') : ''}${s.lastSynced ? `<p>ซิงก์ล่าสุด ${esc(s.lastSynced)}</p>` : ''}${s.error ? `<p class="form-error">${esc(s.error)}</p>` : ''}`; }
   function aiPage() { return `<div class="button-row">${button('propose', 'AI แตกเป็นรายการงาน')}${button('quotation', 'AI เทียบใบเสนอราคา')}</div>${proposal ? `<form id="x-apply-proposal" data-proposal="${proposal.id}"><h3>ตรวจงานที่ AI เสนอ แล้วเลือกเฉพาะรายการที่ต้องการเพิ่ม</h3>${proposal.tasks.map((t, i) => `<label class="proposal-row"><input type="checkbox" name="selected" value="${i}"><span>${esc(t.title)} · ${esc(t.due.replace('T', ' '))} · ${esc(t.owner)}</span></label>`).join('')}<button class="btn primary">เพิ่มงานที่เลือกในแผน</button></form>` : ''}<div class="workspace-list">${data.aiHistory.map(h => `<article><h3>${esc(h.question)}</h3><small>${esc(h.created)} · ${esc(h.model)}</small><p class="prewrap ai-history-answer">${esc(h.answer)}</p>${button('ai-follow', 'ถามต่อจากคำแนะนำนี้', h.id)}</article>`).join('') || empty('คำแนะนำใหม่จะถูกเก็บที่นี่ แยกตามแผน')}</div>`; }
   function page() {
-    if (c.isDemo()) return `<h1>บัญชีและกู้คืนแผน</h1><section class="panel workspace-panel"><p>เข้าแผนเดิมด้วยบัญชีที่ผูกไว้ หรือใช้รหัสกู้คืนหากลืมรหัสผ่าน</p>${button('login', 'เข้าสู่ระบบ')}${button('recover', 'กู้บัญชี')}<p class="hint">หากยังไม่เคยผูกบัญชี ให้กลับเข้าแผนด้วยลิงก์เชิญเดิมแล้วผูกบัญชีก่อน</p></section>`;
+    if (c.isDemo()) return `<h1>บัญชีและกู้คืนแผน</h1><section class="panel workspace-panel"><p>เข้าแผนเดิมด้วยบัญชีที่ผูกไว้ หรือใช้รหัสกู้คืนหากลืมรหัสผ่าน</p>${button('login', 'เข้าสู่ระบบ')}${c.getState()?.googleLogin ? button('google-login', 'เข้าสู่ระบบด้วย Google') : ''}${button('recover', 'กู้บัญชี')}<p class="hint">หากยังไม่เคยผูกบัญชี ให้กลับเข้าแผนด้วยลิงก์เชิญเดิมแล้วผูกบัญชีก่อน</p></section>`;
     if (!data) return `<h1>${tab === 'home' ? 'เมนูทั้งหมด' : labels[tab] || 'จัดการงานแต่ง'}</h1><p>กำลังโหลดข้อมูล…</p>${button('reload', 'โหลดข้อมูล')}`;
     const groups = visibleMenuGroups(data.profile.access);
-    if (tab === 'home') return `<div class="page-heading"><div><h1>เมนูจัดการงานแต่ง</h1><p>เลือกหมวดที่ต้องการ แต่ละเมนูเปิดเป็นหน้าแยกเพื่อให้โฟกัสทีละเรื่อง</p></div></div>${statusLegend()}<div class="menu-directory">${groups.filter(group => group.items.some(item => item.id !== 'workspace')).map(group => `<section class="panel menu-directory-group" aria-labelledby="directory-${group.id}"><h2 id="directory-${group.id}">${c.icon?.(group.glyph) || ''}${esc(group.label)}</h2><div class="menu-directory-grid">${group.items.filter(item => item.id !== 'workspace').map(item => `<button type="button" class="menu-directory-card" data-action="${item.action}" data-id="${item.id}"><span class="menu-directory-icon">${c.icon?.(item.glyph) || ''}</span><span><strong>${esc(item.label)}</strong><small>${esc(item.description)}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div></section>`).join('')}</div>`;
+    if (tab === 'home') return `<div class="page-heading"><div><h1>เมนูทั้งหมด</h1><p>เลือกหมวดที่ต้องการจัดการ แต่ละหมวดเปิดเป็นหน้าแยก</p></div></div>${statusLegend()}<div class="menu-directory">${groups.filter(group => group.items.some(item => item.id !== 'workspace')).map(group => `<section class="panel menu-directory-group" aria-labelledby="directory-${group.id}"><h2 id="directory-${group.id}">${c.icon?.(group.glyph) || ''}${esc(group.label)}</h2><div class="menu-directory-grid">${group.items.filter(item => item.id !== 'workspace').map(item => `<button type="button" class="menu-directory-card" data-action="${item.action}" data-id="${item.id}"><span class="menu-directory-icon">${c.icon?.(item.glyph) || ''}</span><span><strong>${esc(item.label)}</strong><small>${esc(item.description)}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div></section>`).join('')}</div>`;
     const allowed = allowedWorkspaceTabs(data.profile.access); if (!allowed.includes(tab)) tab = allowed[0];
     const renderers = { readiness: () => operations.page('readiness'), daypack: () => operations.page('daypack'), people: () => operations.page('people'), history: () => operations.page('history'), portals: () => operations.page('portals'), import: () => guestTools.page('import'), catering: () => guestTools.page('catering'), followups: () => guestTools.page('followups'), guests: guestPage, seating: seatingPage, 'seating-status': () => seatingViews.status(data), vendors: vendorPage, timeline: timelinePage, gifts: giftsPage, photos: photosPage, event: eventPage, account: accountPage, backups: backupPage, sync: syncPage, ai: aiPage };
     const selected = groups.flatMap(g => g.items).find(i => i.action === 'x-tab' && i.id === tab);
@@ -175,8 +192,11 @@ export function createWorkspace(c) {
     }
     if (action === 'reload') return load();
     if (action === 'assign-table' || action === 'picker-reload') return openTablePicker(id);
-    if (action === 'login' || action === 'register' || action === 'recover') return form({ login: 'เข้าสู่บัญชีและแผนเดิม', register: 'ผูกบัญชีกับแผนที่เปิดอยู่', recover: 'เปลี่ยนรหัสผ่านด้วยรหัสกู้คืน' }[action], action, input('email', 'อีเมล', '', 'email') + (action === 'recover' ? input('code', 'รหัสกู้คืนที่เก็บไว้') : '') + input('password', 'รหัสผ่าน (อย่างน้อย 12 ตัวอักษร)', '', 'password'));
+    if (action === 'login' || action === 'register' || action === 'recover') return form({ login: 'เข้าสู่บัญชีและแผนเดิม', register: 'ผูกบัญชีกับแผนที่เปิดอยู่', recover: 'เปลี่ยนรหัสผ่านด้วยรหัสกู้คืน' }[action], action, input('email', 'อีเมล', '', 'email') + (action === 'recover' ? input('code', 'รหัสกู้คืนที่เก็บไว้') : '') + input('password', 'รหัสผ่าน (อย่างน้อย 12 ตัวอักษร)', '', 'password') + (action !== 'recover' && (data?.profile?.googleLogin || c.getState()?.googleLogin) ? `<div class="form-group full"><p class="hint">หรือใช้บัญชี Google ไม่ต้องจำรหัสผ่านเพิ่ม</p>${action === 'login' ? button('google-login', 'เข้าสู่ระบบด้วย Google') : button('google-link', 'ผูกบัญชีด้วย Google กับแผนนี้')}</div>` : ''));
     if (action === 'logout') { await api('account/logout', 'POST', {}); location.href = '/'; return; }
+    if (action === 'google-login' || action === 'google-link') { const r = await api('account/google/start', 'POST', { purpose: action === 'google-link' ? 'link' : 'login' }); location.href = r.url; return; }
+    if (action === 'google-room') return completeGoogle(await api('account/google/finish', 'POST', { token: pendingGoogle, room: id }));
+    if (action === 'member-link') return share('member', id);
     if (action === 'copy') { const el = document.getElementById('x-share-url'); try { await navigator.clipboard.writeText(el.value); toast('คัดลอกแล้ว', 'success'); } catch { el.select(); toast('กด Ctrl+C เพื่อคัดลอก'); } return; }
     if (action === 'new') return recordForm(id);
     if (action === 'edit') { if (!can(kind)) return toast('สิทธิ์นี้อ่านอย่างเดียว'); return recordForm(kind, id); }
@@ -217,7 +237,7 @@ export function createWorkspace(c) {
     }
     if (action === 'print') return window.print();
     if (action === 'moderate') { const f = data.files.find(f => f.id === id); await api(`files/${id}`, 'PATCH', { status: f.status === 'approved' ? 'pending' : 'approved' }); return changed(); }
-    if (action === 'member-invite') return form('สร้างลิงก์ผู้ช่วยใช้ครั้งเดียว', 'member-invite', input('access', 'ตำแหน่งและหน้าที่', 'guest_manager', 'text', Object.entries(accessRoles).filter(([id]) => id !== 'owner').map(([id, role]) => [id, `${role.label}: ${role.description}`])));
+    if (action === 'member-invite') return form('สร้างลิงก์เชิญผู้ช่วย (ใช้ซ้ำได้หลายคน)', 'member-invite', input('access', 'ตำแหน่งและหน้าที่', 'guest_manager', 'text', Object.entries(accessRoles).filter(([id]) => id !== 'owner').map(([id, role]) => [id, `${role.label}: ${role.description}`])));
     if (action === 'backup-create') { await api('backups', 'POST', {}, { headers: { 'X-Backup-Key': backupKey } }); backupItems = (await api('backups', 'GET', undefined, { headers: { 'X-Backup-Key': backupKey } })).items; c.render(); await operations.load('backups'); return; }
     if (action === 'backup-restore') { if (buttonEl.dataset.confirm !== 'yes') { buttonEl.dataset.confirm = 'yes'; buttonEl.textContent = 'ยืนยันสร้างสำเนาที่กู้คืน'; return; } const result = await api(`backups/${id}/restore`, 'POST', {}, { headers: { 'X-Backup-Key': backupKey } }); openModal('กู้คืนเป็นฐานใหม่แล้ว', result.message, `<p>ไฟล์: <code>${esc(result.path)}</code></p><p>โฟลเดอร์: <code>${esc(result.dataDir)}</code></p><p>ฐานเดิมยังอยู่ครบ ตรวจสำเนาก่อนเปลี่ยนการตั้งค่า</p>`); return; }
     if (action === 'backup-download') { const response = await fetch(`/api/backups/${encodeURIComponent(id)}`, { headers: { 'X-Backup-Key': backupKey } }); if (!response.ok) throw new Error('ดาวน์โหลดไม่สำเร็จ'); const url = URL.createObjectURL(await response.blob()); const a = document.createElement('a'); a.href = url; a.download = 'wedding-backup.sqlite'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); return; }
@@ -230,6 +250,13 @@ export function createWorkspace(c) {
     if (action === 'ai-follow') { const h = data.aiHistory.find(h => h.id === id); return c.followAi(h); }
   }
   async function submit(formEl) {
+    if (formEl.id === 'x-seat-search') {
+      const q = String(Object.fromEntries(new FormData(formEl)).q || '').trim(); delete formEl.dataset.dirty;
+      if (q.length < 2) return renderSeatResults([]);
+      try { const result = await api(`public/seat/${encodeURIComponent(publicToken)}?q=${encodeURIComponent(q)}`); renderSeatResults(result.matches || []); }
+      catch (e) { const box = document.getElementById('seat-results'); if (box) box.innerHTML = `<p class="form-error">${esc(e.message)}</p>`; }
+      return;
+    }
     if (['x-seating-filter', 'x-seating-status-filter'].includes(formEl.id)) { delete formEl.dataset.dirty; seatingViews.apply(formEl.id === 'x-seating-filter' ? 'work' : 'status', Object.fromEntries(new FormData(formEl))); return; }
     if (formEl.getAttribute('id') === 'x-summary-filter') { delete formEl.dataset.dirty; guestSummary.apply(Object.fromEntries(new FormData(formEl))); return; }
     if ((formEl.getAttribute('id') || '').startsWith('x-o-')) return operations.submit(formEl);
@@ -277,16 +304,37 @@ export function createWorkspace(c) {
     }
   }
   function renderPublic() {
-    const e = publicData.event, g = publicData.guest;
-    document.getElementById('app').innerHTML = `<main class="public-event"><a href="/">ever after.</a><section class="panel workspace-panel"><h1>${esc(e.title || `${e.bride} & ${e.groom}`)}</h1><p>${esc(e.weddingDate)} · ${esc(e.venue)} ${esc(e.venueAddress)}</p>${e.venueMapUrl ? `<p><a href="${esc(e.venueMapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่สถานที่จัดงาน</a></p>` : ''}<p class="prewrap">${esc(e.story)}</p>${e.cardUrl ? `<p><a class="btn primary" href="${esc(e.cardUrl)}" target="_blank" rel="noopener noreferrer" data-invitation-card>เปิดการ์ดเชิญออนไลน์ ↗</a></p>` : ''}<h3>การแต่งกาย</h3><p>${esc(e.dressCode || 'ไม่ระบุ')}</p><h3>ที่จอดรถ/การเดินทาง</h3><p class="prewrap">${esc(e.parking)}</p><h3>คำถามที่พบบ่อย</h3><p class="prewrap">${esc(e.faq)}</p></section>${g ? `<section class="panel workspace-panel"><h2>ตอบรับสำหรับ ${esc(g.name)}</h2><form id="x-public-rsvp"><div class="form-grid">${input('rsvp', 'ร่วมงานหรือไม่?', g.rsvp, 'text', [['pending', 'ยังไม่ยืนยัน'], ['yes', 'ร่วมงาน'], ['no', 'ไม่ร่วมงาน']])}${input('attending', `จำนวนผู้ร่วมงาน (ไม่เกิน ${g.seats})`, g.attending || 1, 'number')}${input('meal', 'เมนูเดิม / เมนูกรณีมาคนเดียว', g.meal)}${input('mealCountsText', 'จำนวนต่อเมนู เช่น ปลา=2 หรือ มังสวิรัติ=1 หนึ่งเมนูต่อบรรทัด', mealCountsText(g.mealCounts), 'textarea')}${input('dietary', 'อาหารที่แพ้/ข้อจำกัด', g.dietary)}</div><button class="btn primary" ${e.rsvpClosed ? 'disabled' : ''}>บันทึกการตอบรับ</button>${e.rsvpDeadline ? `<p class="hint">กำหนดตอบรับ ${esc(e.rsvpDeadline)} (เวลาไทย)${e.rsvpClosed ? statusBadge('connection', 'disabled', 'ปิดตอบรับแล้ว กรุณาติดต่อคู่บ่าวสาวเพื่อแก้ข้อมูล') : ''}</p>` : ''}<p class="form-error"></p></form><p>${statusBadge('guest', g.rsvp, {yes:'ยืนยันร่วมงานแล้ว',pending:'รอตอบรับ',no:'ไม่ร่วมงาน'}[g.rsvp])} โต๊ะ: ${esc(g.table || 'รอจัดโต๊ะ')}</p>${g.rsvp === 'yes' && e.selfCheckinEnabled !== false ? button('public-checkin', g.checkedInAt ? 'เช็กอินแล้ว' : 'ฉันมาถึงงานแล้ว', '', g.checkedInAt ? 'disabled' : '') : ''}</section>` : ''}${!g && e.photosEnabled ? `<section class="panel workspace-panel"><h2>ส่งภาพแห่งความทรงจำ</h2><form id="x-public-photo"><input name="file" type="file" accept="image/jpeg,image/png" required><button class="btn primary">ส่งภาพให้คู่บ่าวสาว</button><p class="form-error"></p></form><p class="hint">JPG/PNG ไม่เกิน 3 MB เจ้าของงานต้องอนุมัติก่อนแสดง</p><div class="photo-grid">${(publicData.photos || []).map(f => `<img loading="lazy" src="/api/public/event/${publicToken}/file/${f.id}" alt="${esc(f.name)}">`).join('')}</div></section>` : ''}</main>`;
+    document.getElementById('app').innerHTML = publicEventHtml({ publicData, publicToken, esc, input, button });
+  }
+  function renderSeatPage() {
+    document.getElementById('app').innerHTML = seatPageHtml();
+  }
+  function renderSeatResults(matches) {
+    const box = document.getElementById('seat-results'); if (!box) return;
+    box.innerHTML = seatResultsHtml(matches, esc);
+  }
+  async function completeGoogle(result) {
+    publicKind = ''; pendingGoogle = ''; history.replaceState(null, '', '/'); await c.authenticated();
+    if (result.recoveryCodes?.length) openModal('เก็บรหัสกู้คืนไว้ก่อนปิดหน้าต่าง', 'บัญชีนี้สร้างด้วย Google และยังไม่ตั้งรหัสผ่าน แต่ละรหัสใช้ได้หนึ่งครั้ง', `<textarea id="x-share-url" readonly rows="7">${esc(result.recoveryCodes.join('\n'))}</textarea>${button('copy', 'คัดลอกรหัสกู้คืน')}<p class="hint">เก็บนอกเครื่องเซิร์ฟเวอร์ เข้าระบบด้วย Google ได้ตลอด และใช้รหัสเหล่านี้ตั้งรหัสผ่านในเมนูกู้บัญชีได้</p>`);
+    else toast(`เข้าแผนด้วยบัญชี Google ${result.email} แล้ว`, 'success');
+  }
+  function renderGoogleRooms(rooms) {
+    document.getElementById('app').innerHTML = googleRoomsHtml(rooms, esc, button);
   }
   async function bootPublic() {
-    const params = new URLSearchParams(location.hash.slice(1)); publicKind = params.has('guest') ? 'guest' : params.has('event') ? 'event' : params.has('member') ? 'member' : params.has('vendor') ? 'vendor' : '';
+    const params = new URLSearchParams(location.hash.slice(1)); publicKind = params.has('guest') ? 'guest' : params.has('event') ? 'event' : params.has('member') ? 'member' : params.has('google') ? 'google' : params.has('vendor') ? 'vendor' : params.has('seat') ? 'seat' : '';
     if (!publicKind) return false;
     publicToken = params.get(publicKind); c.publicMode();
     try {
+      if (publicKind === 'seat') { renderSeatPage(); return true; }
       if (publicKind === 'vendor') { await operations.bootVendor(publicToken); return true; }
       if (publicKind === 'member') { await api('members/join', 'POST', { token: publicToken }); publicKind = ''; history.replaceState(null, '', '/'); await c.authenticated(); return true; }
+      if (publicKind === 'google') {
+        if (publicToken === 'denied') { document.getElementById('app').innerHTML = '<main class="public-event"><p class="form-error" role="alert">ยกเลิกการเข้าสู่ระบบด้วย Google แล้ว</p><a href="/">กลับหน้าแรก</a></main>'; return true; }
+        const result = await api('account/google/finish', 'POST', { token: publicToken });
+        if (result.rooms) { pendingGoogle = publicToken; renderGoogleRooms(result.rooms); return true; }
+        await completeGoogle(result); return true;
+      }
       publicData = await api(`public/${publicKind}/${encodeURIComponent(publicToken)}`); renderPublic();
     } catch (e) { document.getElementById('app').innerHTML = `<main class="public-event"><p class="form-error" role="alert">${esc(e.message)}</p><a href="/">กลับหน้าแรก</a></main>`; }
     return true;
@@ -352,6 +400,6 @@ export function createWorkspace(c) {
     };
   }
   return { page, invitationPage, readinessPage: () => `<div class="page-heading"><h1>ความพร้อมวันงาน</h1></div><section class="panel workspace-panel">${c.isDemo() ? 'เข้าแผนเพื่อดูข้อมูลความพร้อม' : operations.page('readiness')}</section>`, receptionPage: () => `<div class="page-heading"><h1>เช็กอินหน้างาน</h1></div><section class="panel workspace-panel">${c.isDemo() ? 'เข้าแผนเพื่อใช้หน้าเช็กอิน' : guestTools.page('checkin')}</section>`, afterRender: guestTools.afterRender, load, preserveForms, click: async el => { try { if ((el.dataset.action || '').includes('public-checkin')) { publicData = { ...publicData, ...await api(`public/guest/${publicToken}/checkin`, 'POST', {}) }; renderPublic(); return; } await click(el); } catch (e) { toast(e.message, 'danger'); } }, submit, bootPublic, bind,
-    reset() { seatingViews.reset(); guestSummary.reset(); operations.reset(); guestTools.reset(); generation++; loading = false; busy = false; data = null; proposal = null; backupKey = ''; backupItems = []; publicKind = ''; },
+    reset() { seatingViews.reset(); guestSummary.reset(); operations.reset(); guestTools.reset(); generation++; loading = false; busy = false; data = null; manageEtag = ''; proposal = null; backupKey = ''; backupItems = []; publicKind = ''; pendingGoogle = ''; },
     tab(value) { tab = value; }, currentTab: () => tab, publicActive: () => Boolean(publicKind) };
 }
