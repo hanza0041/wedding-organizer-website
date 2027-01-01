@@ -11,9 +11,9 @@ import {
   detectSuspiciousPayload,
   detectSuspiciousUrl,
   loadSecurityConfig,
-} from '../lib/security-guard.mjs';
-import { isNotifyEnabled, resolveLineTargets, sendLineNotify } from '../scripts/notify.mjs';
-import { buildIngressYaml, buildStartNotification, parseExtraRoutes } from '../scripts/dev-service.mjs';
+} from '../lib/core/security-guard.mjs';
+import { isNotifyEnabled, resolveLineTargets, sendLineNotify } from '../scripts/service/line-notify.mjs';
+import { buildIngressYaml, buildStartNotification, parseExtraRoutes } from '../scripts/service/service-manager.mjs';
 
 async function startGuardedServer(securityOptions, extra = {}) {
   const app = createApp({

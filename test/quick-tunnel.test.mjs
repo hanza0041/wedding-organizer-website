@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createApp } from '../server.mjs';
-import { openQuickTunnel } from '../scripts/quick-tunnel.mjs';
+import { openQuickTunnel } from '../scripts/service/tunnel/quick-tunnel.mjs';
 
 test('sharing an existing local app starts only cloudflared; stopping the tunnel leaves localhost running', async () => {
   const app = createApp({ dbPath: ':memory:', scheduleNotifications: false });

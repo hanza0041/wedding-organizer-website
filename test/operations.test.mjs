@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createApp } from '../server.mjs';
 import { DatabaseSync } from 'node:sqlite';
-import { createRecords } from '../lib/records.mjs';
-import { createTaskWork } from '../lib/task-work.mjs';
-import { createMedia } from '../lib/media.mjs';
-import { createVendorPortals } from '../lib/vendor-portals.mjs';
-import { calendarFile } from '../public/calendar.js';
-import { weeklySummary } from '../lib/notifications.mjs';
+import { createRecords } from '../lib/core/records.mjs';
+import { createTaskWork } from '../lib/features/task-work.mjs';
+import { createMedia } from '../lib/core/media.mjs';
+import { createVendorPortals } from '../lib/features/vendor-portals.mjs';
+import { calendarFile } from '../public/js/calendar.js';
+import { weeklySummary } from '../lib/integrations/notifications.mjs';
 async function fixture() {
   const app = createApp({ dbPath: ':memory:', scheduleNotifications: false, notificationOptions: { env: {} }, calendarOptions: { env: {} } });
   app.listen(0, '127.0.0.1'); await once(app, 'listening'); const origin = `http://127.0.0.1:${app.address().port}`;

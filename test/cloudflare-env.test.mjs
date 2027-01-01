@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quickTunnelEnv, shareTunnelMode } from '../scripts/cloudflare-env.mjs';
+import { quickTunnelEnv, shareTunnelMode } from '../scripts/service/tunnel/cloudflare-env.mjs';
 
 test('Quick Tunnel ignores named tunnel settings without changing the parent environment', () => {
   const env = {

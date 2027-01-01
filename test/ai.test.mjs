@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { adviceContext, createAdvisor } from '../lib/ai.mjs';
+import { adviceContext, createAdvisor } from '../lib/integrations/ai.mjs';
 import { createApp } from '../server.mjs';
 
 const env = { OLLAMA_BASE_URL: 'http://ollama.test:11434', OLLAMA_MODEL: 'local-test', OLLAMA_TIMEOUT_MS: '5000' };

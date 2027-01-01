@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { createRecords } from '../lib/records.mjs';
-import { createWorkspace } from '../public/workspace.js';
+import { createRecords } from '../lib/core/records.mjs';
+import { createWorkspace } from '../public/js/workspace.js';
 
 function fixture() {
   const db = new DatabaseSync(':memory:');

@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { sendShareToLine, shareMessages } from '../scripts/share-line.mjs';
+import { sendShareToLine, shareMessages } from '../scripts/service/tunnel/share-line.mjs';
 
 const tokenEnv = { LINE_CHANNEL_ACCESS_TOKEN: 'channel-token' };
 const lines = [];

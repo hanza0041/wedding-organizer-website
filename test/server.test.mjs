@@ -7,8 +7,8 @@ import { join, resolve, relative } from 'node:path';
 import { createApp } from '../server.mjs';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { backupDatabase } from '../scripts/backup.mjs';
-import { seedTasks } from '../lib/planning.mjs';
+import { backupDatabase } from '../scripts/backup/backup-db.mjs';
+import { seedTasks } from '../lib/features/planning.mjs';
 
 let server, origin, directory;
 async function listen(dbPath) { server = createApp({ dbPath }); server.listen(0, '127.0.0.1'); await once(server, 'listening'); origin = `http://127.0.0.1:${server.address().port}`; }
@@ -195,7 +195,7 @@ test('starter timeline adapts to short planning windows without overdue starter 
 });
 
 test('serves the app with security headers and limits static file access', async () => {
-  for (const path of ['/', '/app.js', '/workspace.js', '/guest-summary.js', '/guest-tools.js', '/operations.js', '/task-filter.js', '/navigation.js', '/permissions.js', '/semantic-ui.js', '/table-picker.js', '/seating-views.js', '/semantic.css', '/guest-utils.js', '/styles.css', '/garden.svg', '/favicon.svg']) {
+  for (const path of ['/', '/js/app.js', '/js/workspace.js', '/js/guest-summary.js', '/js/guest-tools.js', '/js/operations.js', '/js/task-filter.js', '/js/navigation.js', '/js/permissions.js', '/js/semantic-ui.js', '/js/table-picker.js', '/js/seating-views.js', '/styles/semantic.css', '/js/guest-utils.js', '/styles/main.css', '/assets/garden.svg', '/assets/favicon.svg']) {
     const r = await fetch(`${origin}${path}`); assert.equal(r.status, 200); assert.ok(r.headers.get('content-security-policy')); assert.ok((await r.text()).length > 50);
   }
   assert.equal((await fetch(`${origin}/server.mjs`)).status, 404);

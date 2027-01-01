@@ -4,8 +4,8 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync
 import { tmpdir } from 'node:os';
 import { resolve, join, dirname, relative } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { createBackups } from '../lib/backups.mjs';
-import { backupKey, decryptBackup } from '../lib/offsite-backups.mjs';
+import { createBackups } from '../lib/integrations/backups.mjs';
+import { backupKey, decryptBackup } from '../lib/integrations/offsite-backups.mjs';
 function fixture(extra = {}, fetchImpl) {
   const root = mkdtempSync(join(tmpdir(), 'wedding-offsite-')), data = join(root, 'data'); mkdirSync(data);
   const file = join(data, 'wedding.sqlite'), db = new DatabaseSync(file); db.exec("PRAGMA journal_mode=WAL; CREATE TABLE original(value TEXT); INSERT INTO original VALUES('Secret Guest Name');");

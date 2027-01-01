@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { backgroundTunnel, tunnelDetails } from '../scripts/background-tunnel.mjs';
+import { backgroundTunnel, tunnelDetails } from '../scripts/service/tunnel/background-tunnel.mjs';
 
 test('URL discovery handles split log chunks and waits for registration', () => {
   const output = 'Quick Tunnel: https://our-wedding.trycloudflare.com\n';
@@ -17,8 +17,8 @@ test('URL discovery handles split log chunks and waits for registration', () => 
 
 function fixture(source) {
   const root = mkdtempSync(join(tmpdir(), 'wedding-tunnel-'));
-  mkdirSync(join(root, 'scripts'));
-  writeFileSync(join(root, 'scripts/run.mjs'), `
+  mkdirSync(join(root, 'scripts/service'), { recursive: true });
+  writeFileSync(join(root, 'scripts/service/cli.mjs'), `
     import { existsSync, unlinkSync } from 'node:fs';
     import { join } from 'node:path';
     const request = join(process.cwd(), '.cloudflared', 'stop-' + process.pid);
@@ -42,7 +42,7 @@ test('launcher returns while detached worker survives; repeat/status reuse URL; 
   try {
     // Use a short-lived launcher to prove that closing it does not stop the worker.
     const launcher = spawn(process.execPath, ['--input-type=module', '-e', `
-      import { backgroundTunnel } from ${JSON.stringify(new URL('../scripts/background-tunnel.mjs', import.meta.url).href)};
+      import { backgroundTunnel } from ${JSON.stringify(new URL('../scripts/service/tunnel/background-tunnel.mjs', import.meta.url).href)};
       await backgroundTunnel(${JSON.stringify({ ...options, command: 'quick' })});
     `], { stdio: 'ignore', windowsHide: true });
     const [code] = await once(launcher, 'exit');

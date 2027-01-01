@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { statusTone, statusBadge, highlightedText, taskStatus, expenseStatus, checkinStatus } from '../public/semantic-ui.js';
-import { daypackHtml } from '../lib/daypack.mjs';
+import { statusTone, statusBadge, highlightedText, taskStatus, expenseStatus, checkinStatus } from '../public/js/semantic-ui.js';
+import { daypackHtml } from '../lib/features/daypack.mjs';
 
-const css = readFileSync(new URL('../public/semantic.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../public/styles/semantic.css', import.meta.url), 'utf8');
 const color = name => css.match(new RegExp(`--status-${name}:(#[0-9a-f]{6})`))[1];
 const luminance = hex => {
   const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);

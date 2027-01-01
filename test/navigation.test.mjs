@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { menuGroups, visibleMenuGroups, isMenuItemActive, allowedWorkspaceTabs } from '../public/navigation.js';
-import { createWorkspace } from '../public/workspace.js';
+import { menuGroups, visibleMenuGroups, isMenuItemActive, allowedWorkspaceTabs } from '../public/js/navigation.js';
+import { createWorkspace } from '../public/js/workspace.js';
 
 test('each tool has one navigation destination and groups omit tools outside the member role', () => {
   assert.equal(menuGroups.length, 6);

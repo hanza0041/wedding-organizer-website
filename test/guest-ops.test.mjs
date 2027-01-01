@@ -6,9 +6,9 @@ import { DatabaseSync } from 'node:sqlite';
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 import { createApp } from '../server.mjs';
-import { parseCsv } from '../lib/guest-csv.mjs';
-import { createRecords } from '../lib/records.mjs';
-import { guestTokenFromCode } from '../public/guest-utils.js';
+import { parseCsv } from '../lib/features/guest-csv.mjs';
+import { createRecords } from '../lib/core/records.mjs';
+import { guestTokenFromCode } from '../public/js/guest-utils.js';
 async function fixture() {
   const app = createApp({ dbPath: ':memory:', scheduleNotifications: false, notificationOptions: { env: {} }, calendarOptions: { env: {} } });
   app.listen(0, '127.0.0.1'); await once(app, 'listening'); const origin = `http://127.0.0.1:${app.address().port}`;

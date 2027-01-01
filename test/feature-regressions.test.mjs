@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { createRecords, dateOnly, datetime } from '../lib/records.mjs';
-import { createTaskWork } from '../lib/task-work.mjs';
-import { createAccess } from '../lib/access.mjs';
-import { createMedia } from '../lib/media.mjs';
-import { createFinance } from '../lib/finance.mjs';
-import { parseCsv, csvFile } from '../lib/guest-csv.mjs';
-import { parseMealCounts, guestTokenFromCode } from '../public/guest-utils.js';
-import { calendarFile, tasksOverlap } from '../public/calendar.js';
+import { createRecords, dateOnly, datetime } from '../lib/core/records.mjs';
+import { createTaskWork } from '../lib/features/task-work.mjs';
+import { createAccess } from '../lib/core/access.mjs';
+import { createMedia } from '../lib/core/media.mjs';
+import { createFinance } from '../lib/features/finance.mjs';
+import { parseCsv, csvFile } from '../lib/features/guest-csv.mjs';
+import { parseMealCounts, guestTokenFromCode } from '../public/js/guest-utils.js';
+import { calendarFile, tasksOverlap } from '../public/js/calendar.js';
 
 function fixture() {
   const db = new DatabaseSync(':memory:');

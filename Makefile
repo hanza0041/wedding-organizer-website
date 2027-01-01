@@ -12,35 +12,35 @@ PORT ?= 3001
         tunnel-login tunnel-create tunnel-dns tunnel-config
 
 help:            ## Show available commands
-	@node scripts/run.mjs help
+	@node scripts/service/cli.mjs help
 
 env:             ## Create .env from .env.example if missing
-	@node scripts/run.mjs env
+	@node scripts/service/cli.mjs env
 
 dev:             ## Run the planner server in watch mode (foreground)
 	node --watch server.mjs
 
 run: server
 server:          ## Run the planner server in the foreground
-	node scripts/run.mjs server
+	node scripts/service/cli.mjs server
 
 start: env       ## Start app + Cloudflare tunnel (https://goosehat.com/organizeWedding) and alert LINE
-	node scripts/dev-service.mjs tunnel $(PORT)
+	node scripts/service/service-manager.mjs tunnel $(PORT)
 
 start-local: env ## Start only the local app in the background (http://127.0.0.1:3001/organizeWedding/)
-	node scripts/dev-service.mjs start $(PORT)
+	node scripts/service/service-manager.mjs start $(PORT)
 
 stop:            ## Stop the app and the tunnel (and alert LINE)
-	node scripts/dev-service.mjs stop
+	node scripts/service/service-manager.mjs stop
 
 status:          ## Show background service, tunnel and security guard status
-	node scripts/dev-service.mjs status $(PORT)
+	node scripts/service/service-manager.mjs status $(PORT)
 
 logs:            ## Show the tunnel and app logs
-	@node scripts/run.mjs logs
+	@node scripts/service/cli.mjs logs
 
 cf-setup: env    ## One-time Cloudflare login + DNS setup for goosehat.com/organizeWedding
-	node scripts/cf-setup.mjs
+	node scripts/service/cloudflare-setup.mjs
 
 tunnel: start    ## Alias for start (app + Cloudflare tunnel)
 share: start     ## Alias for start (app + Cloudflare tunnel)
@@ -48,40 +48,40 @@ up: start        ## Alias for start (app + Cloudflare tunnel)
 cloudflare: start ## Alias for start (app + Cloudflare tunnel)
 
 quick: env       ## Start a temporary trycloudflare.com/organizeWedding quick tunnel
-	node scripts/dev-service.mjs quick $(PORT)
+	node scripts/service/service-manager.mjs quick $(PORT)
 
 tunnel-stop:     ## Stop only the tunnel
-	node scripts/dev-service.mjs stop-tunnel
+	node scripts/service/service-manager.mjs stop-tunnel
 
 tunnel-status:   ## Show tunnel status
-	node scripts/dev-service.mjs status $(PORT)
+	node scripts/service/service-manager.mjs status $(PORT)
 
 notify:          ## Send a manual LINE message: make notify MESSAGE="..."
-	@node scripts/notify.mjs "$(MESSAGE)"
+	@node scripts/service/line-notify.mjs "$(MESSAGE)"
 
 notify-start: env ## Enable LINE notifications for make start / make stop
-	@node scripts/notify.mjs start
+	@node scripts/service/line-notify.mjs start
 
 notify-stop: env  ## Pause/disable LINE notifications (security alerts stay active)
-	@node scripts/notify.mjs stop
+	@node scripts/service/line-notify.mjs stop
 
 notify-on: notify-start  ## Alias for notify-start
 notify-off: notify-stop  ## Alias for notify-stop
 
 notify-status:    ## Show LINE notification status and connected LINE OA bot
-	@node scripts/notify.mjs status
+	@node scripts/service/line-notify.mjs status
 
 test:            ## Run syntax checks and all unit/integration tests
-	node scripts/check.mjs
+	node scripts/qa/check-all.mjs
 
 browser-check:   ## Run headless browser verification
-	node scripts/browser-check.mjs
+	node scripts/qa/browser-check.mjs
 
 backup:          ## Snapshot the local SQLite database
-	node scripts/backup.mjs
+	node scripts/backup/backup-db.mjs
 
 clean:           ## Remove temporary runtime state (.run) without touching data/ or backups/
-	@node scripts/run.mjs clean
+	@node scripts/service/cli.mjs clean
 
 # Docker Compose lifecycle (optional alternative to local Node service)
 docker-up: env
@@ -94,26 +94,26 @@ docker-logs:
 	docker compose --profile tunnel logs --tail=100 -f
 
 docker-check:
-	node scripts/docker-check.mjs
+	node scripts/qa/docker-check.mjs
 
 docker-backup:
-	docker compose exec --user root app node scripts/backup.mjs
+	docker compose exec --user root app node scripts/backup/backup-db.mjs
 
 docker-tunnel: env
 	docker compose --profile tunnel up -d --build app cloudflared
 
 # Legacy locally-managed tunnel commands (kept for backward compatibility)
 named:
-	node scripts/run.mjs named
+	node scripts/service/cli.mjs named
 
 tunnel-login:
 	cloudflared tunnel login
 
 tunnel-create:
-	node scripts/run.mjs create
+	node scripts/service/cli.mjs create
 
 tunnel-dns:
-	node scripts/run.mjs dns
+	node scripts/service/cli.mjs dns
 
 tunnel-config:
-	node scripts/run.mjs configure
+	node scripts/service/cli.mjs configure

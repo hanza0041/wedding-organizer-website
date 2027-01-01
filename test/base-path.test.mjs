@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { once } from 'node:events';
 import { createApp } from '../server.mjs';
-import { normalizeBasePath } from '../lib/shared/http.mjs';
-import { tunnelDetails } from '../scripts/background-tunnel.mjs';
-import { shareMessages } from '../scripts/share-line.mjs';
+import { normalizeBasePath } from '../lib/core/http.mjs';
+import { tunnelDetails } from '../scripts/service/tunnel/background-tunnel.mjs';
+import { shareMessages } from '../scripts/service/tunnel/share-line.mjs';
 
 test('normalizeBasePath accepts clean subpaths and rejects traversal or invalid characters', () => {
   assert.equal(normalizeBasePath(''), '');
@@ -50,10 +50,10 @@ test('app mounted at /organizeWedding serves pages, scoped cookies, APIs, QR lin
     const htmlRes = await fetch(`${origin}/organizeWedding/`);
     assert.equal(htmlRes.status, 200);
     const html = await htmlRes.text();
-    assert.match(html, /src="\.\/app\.js"/);
-    assert.match(html, /href="\.\/styles\.css"/);
-    assert.equal((await fetch(`${origin}/organizeWedding/app.js`)).status, 200);
-    assert.equal((await fetch(`${origin}/organizeWedding/ui-helpers.js`)).status, 200);
+    assert.match(html, /src="\.\/js\/app\.js"/);
+    assert.match(html, /href="\.\/styles\/main\.css"/);
+    assert.equal((await fetch(`${origin}/organizeWedding/js/app.js`)).status, 200);
+    assert.equal((await fetch(`${origin}/organizeWedding/js/ui-helpers.js`)).status, 200);
 
     // Session cookie is scoped to Path=/organizeWedding/
     const startRes = await fetch(`${origin}/organizeWedding/api/start`, {

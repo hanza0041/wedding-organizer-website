@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
 import { createApp } from '../server.mjs';
-import { clientIp, isTrustedProxy } from '../lib/shared/http.mjs';
-import { createDbHelpers } from '../lib/shared/db.mjs';
-import { text, integer, dateOnly, datetime, bangkokDay, sha256 } from '../lib/shared/validate.mjs';
-import { documentHtml } from '../lib/documents.mjs';
-import { esc, cents, modalMarkup } from '../public/ui-helpers.js';
-import { publicEventHtml, seatResultsHtml, googleRoomsHtml } from '../public/public-pages.js';
-import { isMyTask } from '../public/task-filter.js';
+import { clientIp, isTrustedProxy } from '../lib/core/http.mjs';
+import { createDbHelpers } from '../lib/core/db.mjs';
+import { text, integer, dateOnly, datetime, bangkokDay, sha256 } from '../lib/core/validate.mjs';
+import { documentHtml } from '../lib/features/documents.mjs';
+import { esc, cents, modalMarkup } from '../public/js/ui-helpers.js';
+import { publicEventHtml, seatResultsHtml, googleRoomsHtml } from '../public/js/public-pages.js';
+import { isMyTask } from '../public/js/task-filter.js';
 
 async function startServer(options = {}) {
   const app = createApp({
@@ -192,7 +192,7 @@ test('security: static file allowlist blocks traversal, dotfiles and prototype k
   const srv = await startServer();
   try {
     const c = srv.makeClient();
-    for (const valid of ['/', '/app.js', '/ui-helpers.js', '/public-pages.js', '/task-filter.js']) {
+    for (const valid of ['/', '/js/app.js', '/js/ui-helpers.js', '/js/public-pages.js', '/js/task-filter.js']) {
       const res = await c(valid);
       assert.equal(res.status, 200, valid);
       assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
@@ -206,7 +206,7 @@ test('security: static file allowlist blocks traversal, dotfiles and prototype k
       assert.equal(res.status, 404, `must block ${blocked}`);
     }
 
-    assert.equal((await c('/app.js', { method: 'POST', body: {} })).status, 405);
+    assert.equal((await c('/js/app.js', { method: 'POST', body: {} })).status, 405);
     assert.equal((await c('/api/state', { method: 'PUT', body: {} })).status, 405);
   } finally {
     await srv.close();

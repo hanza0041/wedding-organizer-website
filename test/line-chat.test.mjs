@@ -4,8 +4,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { createHmac, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createApp } from '../server.mjs';
-import { createLineChat } from '../lib/line-chat.mjs';
-import { parseQuestion, answerQuestion, createQuestionInterpreter } from '../lib/line-questions.mjs';
+import { createLineChat } from '../lib/integrations/line-chat.mjs';
+import { parseQuestion, answerQuestion, createQuestionInterpreter } from '../lib/integrations/line-questions.mjs';
 const env = { LINE_CHANNEL_ACCESS_TOKEN: 'test-token', LINE_CHANNEL_SECRET: 'test-secret' }, target = 'C' + 'a'.repeat(32), user = 'U' + '1'.repeat(32);
 const now = new Date('2026-11-17T17:30:00Z'); // 18 November in Bangkok.
 function sample() {

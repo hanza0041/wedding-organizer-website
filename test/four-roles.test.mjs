@@ -4,8 +4,8 @@ import { once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { createApp } from '../server.mjs';
-import { createAccess } from '../lib/access.mjs';
-import { accessRoles, canAccess } from '../public/permissions.js';
+import { createAccess } from '../lib/core/access.mjs';
+import { accessRoles, canAccess } from '../public/js/permissions.js';
 
 async function fixture(t) {
   const app = createApp({ dbPath: ':memory:', scheduleNotifications: false, backupOptions: { adminKey: 'test-admin' } });

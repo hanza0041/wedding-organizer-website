@@ -11,13 +11,13 @@
     "start": "node server.mjs",
     "dev": "node --watch server.mjs",
     "test": "node --test test/*.test.mjs",
-    "check": "node scripts/check.mjs",
+    "check": "node scripts/qa/check-all.mjs",
     "test:coverage": "node --test --experimental-test-coverage test/*.test.mjs",
-    "test:browser": "node scripts/browser-check.mjs",
-    "test:docker": "node scripts/docker-check.mjs",
-    "backup": "node scripts/backup.mjs",
-    "share": "node scripts/run.mjs share",
-    "share:fixed": "node scripts/run.mjs named"
+    "test:browser": "node scripts/qa/browser-check.mjs",
+    "test:docker": "node scripts/qa/docker-check.mjs",
+    "backup": "node scripts/backup/backup-db.mjs",
+    "share": "node scripts/service/service-manager.mjs tunnel",
+    "share:fixed": "node scripts/service/cli.mjs named"
   },
   "dependencies": {
     "jsqr": "^1.4.0",

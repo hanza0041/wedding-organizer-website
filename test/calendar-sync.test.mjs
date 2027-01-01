@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { createGoogleCalendar } from '../lib/google-calendar.mjs';
+import { createGoogleCalendar } from '../lib/integrations/google-calendar.mjs';
 const env = { GOOGLE_CLIENT_ID: 'client', GOOGLE_CLIENT_SECRET: 'secret', PUBLIC_BASE_URL: 'https://wedding.example', APP_SECRET: 'a'.repeat(64) };
 function fixture(fetchImpl, now = () => new Date('2026-11-17T02:00:00Z')) {
   const db = new DatabaseSync(':memory:'); db.exec('CREATE TABLE rooms(id TEXT PRIMARY KEY); INSERT INTO rooms VALUES(\'ours\'); CREATE TABLE tasks(id TEXT PRIMARY KEY,room TEXT,data TEXT);');

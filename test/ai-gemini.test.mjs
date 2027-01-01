@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createAdvisor } from '../lib/ai.mjs';
-import { createQuestionInterpreter } from '../lib/line-questions.mjs';
+import { createAdvisor } from '../lib/integrations/ai.mjs';
+import { createQuestionInterpreter } from '../lib/integrations/line-questions.mjs';
 import { createApp } from '../server.mjs';
 
 const now = () => new Date('2026-11-17T01:00:00Z');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectGuests, summarizeGuests, createGuestSummary } from '../public/guest-summary.js';
+import { selectGuests, summarizeGuests, createGuestSummary } from '../public/js/guest-summary.js';
 
 const tables = [{ id: 'a', name: 'โต๊ะ 2', capacity: 10 }, { id: 'b', name: 'โต๊ะ 10', capacity: 10 }];
 const guests = [

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
 import { createApp } from '../server.mjs';
-import { clientIp } from '../lib/shared/http.mjs';
-import { createDbHelpers } from '../lib/shared/db.mjs';
-import { documentHtml } from '../lib/documents.mjs';
-import { isMyTask } from '../public/task-filter.js';
-import { modalMarkup, cents } from '../public/ui-helpers.js';
+import { clientIp } from '../lib/core/http.mjs';
+import { createDbHelpers } from '../lib/core/db.mjs';
+import { documentHtml } from '../lib/features/documents.mjs';
+import { isMyTask } from '../public/js/task-filter.js';
+import { modalMarkup, cents } from '../public/js/ui-helpers.js';
 
 test('clientIp trusts proxy headers only from loopback/private sockets', () => {
   assert.equal(

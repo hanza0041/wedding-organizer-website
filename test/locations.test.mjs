@@ -5,9 +5,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname, relative } from 'node:path';
 import { createApp } from '../server.mjs';
-import { isGoogleMapsUrl, mapUrls, placeLabel, taskPlace, weddingPlace } from '../public/locations.js';
-import { calendarFile, googleCalendarUrl } from '../public/calendar.js';
-import { weeklySummary } from '../lib/notifications.mjs';
+import { isGoogleMapsUrl, mapUrls, placeLabel, taskPlace, weddingPlace } from '../public/js/locations.js';
+import { calendarFile, googleCalendarUrl } from '../public/js/calendar.js';
+import { weeklySummary } from '../lib/integrations/notifications.mjs';
 
 test('Google Maps opens the saved pin or safely searches a Thai address without an API key', () => {
   const place = { name: 'สวนริมแม่น้ำ & โรงแรม', address: 'เชียงใหม่ ชั้น 2', mapUrl: '' };
@@ -60,7 +60,7 @@ test('wedding and separate appointment locations persist across restart, reject 
     assert.deepEqual(weddingPlace(state.room), { name: wedding.venue, address: wedding.venueAddress, mapUrl: wedding.venueMapUrl });
     assert.deepEqual(taskPlace(saved), { name: appointment.location, address: appointment.locationAddress, mapUrl: appointment.mapUrl });
     assert.equal((await other('state')).data.room.venue, '');
-    assert.ok((await fetch(`${origin}/locations.js`)).headers.get('content-type').includes('javascript'));
+    assert.ok((await fetch(`${origin}/js/locations.js`)).headers.get('content-type').includes('javascript'));
     assert.equal((await ours(`tasks/${saved.id}`, 'PATCH', { location: '', locationAddress: '', mapUrl: '' })).status, 200);
     assert.equal((await ours('state')).data.tasks.find(t => t.id === saved.id).mapUrl, '');
   } finally {

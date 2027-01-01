@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { createApp } from '../server.mjs';
-import { createMedia } from '../lib/media.mjs';
+import { createMedia } from '../lib/core/media.mjs';
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz3sAAAAASUVORK5CYII=';
 async function fixture({ chatGate } = {}) {
   const aiCalls = [];

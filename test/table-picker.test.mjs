@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tableChoices, tableCards, tableSelectOptions } from '../public/table-picker.js';
+import { tableChoices, tableCards, tableSelectOptions } from '../public/js/table-picker.js';
 
 const tables = [{ id: 'full', name: 'เต็ม', capacity: 3 }, { id: 'one', name: 'ว่างหนึ่ง', capacity: 3 }, { id: 'room', name: '<โต๊ะว่าง>', capacity: 4 }];
 const guests = [

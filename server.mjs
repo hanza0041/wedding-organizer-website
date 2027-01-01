@@ -4,27 +4,27 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, extname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { topics, seedTasks, sources } from './lib/planning.mjs';
-import { createFinance, financeCategories, contributors } from './lib/finance.mjs';
-import { createNotifications } from './lib/notifications.mjs';
-import { isGoogleMapsUrl } from './public/locations.js';
-import { createAdvisor } from './lib/ai.mjs';
-import { createRecords } from './lib/records.mjs';
-import { createAccess } from './lib/access.mjs';
-import { createMedia } from './lib/media.mjs';
-import { createBackups } from './lib/backups.mjs';
-import { createGoogleCalendar } from './lib/google-calendar.mjs';
-import { createTaskWork } from './lib/task-work.mjs';
-import { createGuestOps } from './lib/guest-ops.mjs';
-import { createLineChat } from './lib/line-chat.mjs';
-import { createQuestionInterpreter } from './lib/line-questions.mjs';
-import { createWorkspaceApi } from './lib/workspace-api.mjs';
-import { canAccess } from './public/permissions.js';
-import { clientIp, sendJsonWithEtag, normalizeBasePath } from './lib/shared/http.mjs';
-import { createSecurityGuard, loadSecurityConfig, defaultEmergencyShutdown, detectSuspiciousPayload } from './lib/security-guard.mjs';
-import { fail } from './lib/shared/errors.mjs';
-import { sha256 } from './lib/shared/validate.mjs';
-import { createDbHelpers } from './lib/shared/db.mjs';
+import { topics, seedTasks, sources } from './lib/features/planning.mjs';
+import { createFinance, financeCategories, contributors } from './lib/features/finance.mjs';
+import { createNotifications } from './lib/integrations/notifications.mjs';
+import { isGoogleMapsUrl } from './public/js/locations.js';
+import { createAdvisor } from './lib/integrations/ai.mjs';
+import { createRecords } from './lib/core/records.mjs';
+import { createAccess } from './lib/core/access.mjs';
+import { createMedia } from './lib/core/media.mjs';
+import { createBackups } from './lib/integrations/backups.mjs';
+import { createGoogleCalendar } from './lib/integrations/google-calendar.mjs';
+import { createTaskWork } from './lib/features/task-work.mjs';
+import { createGuestOps } from './lib/features/guest-ops.mjs';
+import { createLineChat } from './lib/integrations/line-chat.mjs';
+import { createQuestionInterpreter } from './lib/integrations/line-questions.mjs';
+import { createWorkspaceApi } from './lib/routes/workspace-api.mjs';
+import { canAccess } from './public/js/permissions.js';
+import { clientIp, sendJsonWithEtag, normalizeBasePath } from './lib/core/http.mjs';
+import { createSecurityGuard, loadSecurityConfig, defaultEmergencyShutdown, detectSuspiciousPayload } from './lib/core/security-guard.mjs';
+import { fail } from './lib/core/errors.mjs';
+import { sha256 } from './lib/core/validate.mjs';
+import { createDbHelpers } from './lib/core/db.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 try { process.loadEnvFile(join(root, '.env')); } catch (err) { if (err.code !== 'ENOENT') throw err; }
@@ -183,7 +183,31 @@ export function createApp({ dbPath = process.env.DB_PATH || resolve(root, proces
       }
       if (!path.startsWith('/api/')) {
         if (req.method !== 'GET' && req.method !== 'HEAD') fail(405, 'Method not allowed');
-        const files = { '/': 'index.html', '/app.js': 'app.js', '/ui-helpers.js': 'ui-helpers.js', '/public-pages.js': 'public-pages.js', '/workspace.js': 'workspace.js', '/operations.js': 'operations.js', '/guest-tools.js': 'guest-tools.js', '/guest-utils.js': 'guest-utils.js', '/guest-summary.js': 'guest-summary.js', '/navigation.js': 'navigation.js', '/permissions.js': 'permissions.js', '/semantic-ui.js': 'semantic-ui.js', '/table-picker.js': 'table-picker.js', '/seating-views.js': 'seating-views.js', '/task-filter.js': 'task-filter.js', '/semantic.css': 'semantic.css', '/invitation-bridge.js': 'invitation-bridge.js', '/qr-reader.js': '../node_modules/jsqr/dist/jsQR.js', '/calendar.js': 'calendar.js', '/locations.js': 'locations.js', '/styles.css': 'styles.css', '/garden.svg': 'garden.svg', '/favicon.svg': 'favicon.svg' };
+        const files = {
+          '/': 'index.html',
+          '/invitation-bridge.js': 'invitation-bridge.js',
+          '/qr-reader.js': '../node_modules/jsqr/dist/jsQR.js',
+          '/styles/main.css': 'styles/main.css',
+          '/styles/semantic.css': 'styles/semantic.css',
+          '/assets/garden.svg': 'assets/garden.svg',
+          '/assets/favicon.svg': 'assets/favicon.svg',
+          '/js/app.js': 'js/app.js',
+          '/js/ui-helpers.js': 'js/ui-helpers.js',
+          '/js/public-pages.js': 'js/public-pages.js',
+          '/js/workspace.js': 'js/workspace.js',
+          '/js/operations.js': 'js/operations.js',
+          '/js/guest-tools.js': 'js/guest-tools.js',
+          '/js/guest-utils.js': 'js/guest-utils.js',
+          '/js/guest-summary.js': 'js/guest-summary.js',
+          '/js/navigation.js': 'js/navigation.js',
+          '/js/permissions.js': 'js/permissions.js',
+          '/js/semantic-ui.js': 'js/semantic-ui.js',
+          '/js/table-picker.js': 'js/table-picker.js',
+          '/js/seating-views.js': 'js/seating-views.js',
+          '/js/task-filter.js': 'js/task-filter.js',
+          '/js/calendar.js': 'js/calendar.js',
+          '/js/locations.js': 'js/locations.js',
+        };
         if (!Object.hasOwn(files, path)) fail(404, 'ไม่พบหน้านี้');
         const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
         const bytes = req.method === 'HEAD' ? undefined : readFileSync(join(root, 'public', files[path]));
@@ -380,7 +404,7 @@ export function createApp({ dbPath = process.env.DB_PATH || resolve(root, proces
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const { sendLineNotify } = await import('./scripts/notify.mjs');
+  const { sendLineNotify } = await import('./scripts/service/line-notify.mjs');
   const secConfig = loadSecurityConfig(process.env);
   let server;
   server = createApp({

@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname, relative } from 'node:path';
-import { createBackups } from '../lib/backups.mjs';
+import { createBackups } from '../lib/integrations/backups.mjs';
 
 test('automatic daily backups retain old rows and files, restore to a new DB and never replace the live database', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'everafter-backups-')), filename = join(directory, 'wedding.sqlite');
