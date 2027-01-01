@@ -2,10 +2,12 @@ import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export function tunnelDetails(log, mode, hostname) {
-  const url = mode === 'quick'
+export function tunnelDetails(log, mode, hostname, basePath = '') {
+  const base = mode === 'quick'
     ? log.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com\b/i)?.[0]
     : hostname && hostname !== 'wedding.example.com' ? `https://${hostname}` : null;
+  const suffix = String(basePath || '').trim().replace(/\/+$/, '');
+  const url = base ? `${base}${suffix && suffix !== '/' ? (suffix.startsWith('/') ? suffix : `/${suffix}`) : ''}` : null;
   return { url, connected: /Registered tunnel connection/.test(log) };
 }
 
@@ -35,7 +37,7 @@ async function stopWorker(pid, directory) {
   }
 }
 
-export async function backgroundTunnel({ root, command, origin, hostname, sharePath = '', onConnected = null, log = console.log, timeout = 60000 }) {
+export async function backgroundTunnel({ root, command, origin, hostname, basePath = '', sharePath = '', onConnected = null, log = console.log, timeout = 60000 }) {
   if (sharePath && !/^\/?#join=[A-Za-z0-9_-]+$/.test(sharePath)) throw new Error('SHARE_PATH must be /#join=<invite token>.');
   const shareUrl = url => url ? `${url.replace(/\/$/, '')}${sharePath ? `/${sharePath.replace(/^\//, '')}` : ''}` : 'Not available; check logs';
   const directory = join(root, '.cloudflared');
@@ -84,7 +86,7 @@ export async function backgroundTunnel({ root, command, origin, hostname, shareP
       const deadline = Date.now() + timeout;
       while (Date.now() < deadline) {
         const output = readFileSync(logPath, 'utf8');
-        const details = tunnelDetails(output, command, hostname);
+        const details = tunnelDetails(output, command, hostname, basePath);
         if (!alive(child.pid)) throw new Error(`Tunnel exited before connecting.\n${output.slice(-4000)}`);
         if (details.connected) {
           if (command === 'quick' && !details.url) throw new Error('Tunnel connected without a public URL.');

@@ -8,3 +8,9 @@ const namedSettings = new Set([
 export function quickTunnelEnv(env) {
   return Object.fromEntries(Object.entries(env).filter(([key]) => !namedSettings.has(key.toUpperCase())));
 }
+
+export function shareTunnelMode(env = process.env, hasLocalConfig = false) {
+  const hasNamed = Boolean((env.CLOUDFLARE_TUNNEL_TOKEN || '').trim() || hasLocalConfig);
+  const hostname = (env.TUNNEL_HOSTNAME || '').trim();
+  return hasNamed && hostname && hostname !== 'wedding.example.com' ? 'named' : 'quick';
+}

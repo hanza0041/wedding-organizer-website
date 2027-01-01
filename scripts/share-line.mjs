@@ -17,7 +17,7 @@ export function shareMessages({ url, sharePath = '', rooms = [] }) {
 
 export async function sendShareToLine({ url, sharePath = '', env = process.env, dbPath, fetchImpl = fetch, log = console.log } = {}) {
   const base = clean(url);
-  if (!/^https:\/\/[a-z0-9.-]+$/i.test(base)) { log('Tunnel ยังไม่มี URL สาธารณะ จึงไม่ส่งลิงก์ไป LINE'); return { sent: 0, targets: 0 }; }
+  if (!/^https:\/\/[a-z0-9.-]+(?:\/[a-z0-9/_-]+)?$/i.test(base)) { log('Tunnel ยังไม่มี URL สาธารณะ จึงไม่ส่งลิงก์ไป LINE'); return { sent: 0, targets: 0 }; }
   if (!env.LINE_CHANNEL_ACCESS_TOKEN) { log('ยังไม่ได้ตั้ง LINE_CHANNEL_ACCESS_TOKEN ใน .env จึงข้ามการส่งลิงก์ไป LINE'); return { sent: 0, targets: 0 }; }
   if (!dbPath || !existsSync(dbPath)) { log('ไม่พบฐานข้อมูลแผนงาน จึงยังไม่ส่งลิงก์ไป LINE'); return { sent: 0, targets: 0 }; }
   let rooms;

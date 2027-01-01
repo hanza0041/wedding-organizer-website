@@ -1,20 +1,22 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertLocalApp, openQuickTunnel } from './quick-tunnel.mjs';
 import { backgroundTunnel } from './background-tunnel.mjs';
+import { shareTunnelMode } from './cloudflare-env.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 try { process.loadEnvFile(join(root, '.env')); } catch (err) { if (err.code !== 'ENOENT') throw err; }
-const requestedCommand = process.argv[2] || 'help';
+const config = resolve(root, process.env.CF_CONFIG || '.cloudflared/config.yml');
+const rawCommand = process.argv[2] || 'help';
+const requestedCommand = rawCommand === 'share' ? shareTunnelMode(process.env, existsSync(config)) : rawCommand;
 const command = requestedCommand.replace(/-worker$/, '');
 const worker = requestedCommand.endsWith('-worker');
 const port = Number(process.env.PORT || 3001);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be an integer between 1 and 65535');
 const host = process.env.HOST || '127.0.0.1';
 const origin = `http://${host === '0.0.0.0' ? '127.0.0.1' : host === '::' ? '[::1]' : host.includes(':') ? `[${host}]` : host}:${port}`;
-const config = resolve(root, process.env.CF_CONFIG || '.cloudflared/config.yml');
 const children = new Set();
 let closing = false;
 function stop(code = 0) {
@@ -51,15 +53,76 @@ try {
     const hostname = process.env.TUNNEL_HOSTNAME || (existsSync(config)
       ? readFileSync(config, 'utf8').match(/^\s*-?\s*hostname:\s*["']?([a-z0-9.-]+)/im)?.[1] : undefined);
     const sharePath = process.env.SHARE_PATH || '';
-    await backgroundTunnel({ root, command, origin, hostname, sharePath,
+    const basePath = process.env.APP_BASE_PATH || '';
+    await backgroundTunnel({ root, command, origin, hostname, basePath, sharePath,
       onConnected: async ({ url }) => {
         const { sendShareToLine } = await import('./share-line.mjs');
         await sendShareToLine({ url, sharePath, dbPath: process.env.DB_PATH || resolve(root, process.env.DATA_DIR || 'data', 'wedding.sqlite') });
       } });
   } else if (command === 'help') {
-    console.log('Docker Compose lifecycle (Docker Desktop + Node.js 24+):\nmake env            Create .env if missing; preserve existing settings\nmake start          Build and start app in background; create .env if missing\nmake stop           Stop containers; preserve shared database files\nmake logs           Follow last 100 log lines from app and tunnel\n');
-    console.log(`ever after. — shared wedding planner\n\nmake server         Run local server (Node.js 24+)\nmake dev            Watch files and restart server\nmake test           Test persistence, sharing and API access\nmake share          Background Quick Tunnel + URL; start the app first; sends link to the connected LINE group\nmake tunnel         Background fixed URL tunnel; start server if needed\nmake tunnel-status  Show background tunnel status and URL\nmake tunnel-stop    Stop background tunnel and its owned server\n\nOptional locally-managed setup:\nmake tunnel-login   Authenticate cloudflared\nmake tunnel-create  Create TUNNEL_NAME from .env\nmake tunnel-config  Write config from TUNNEL_ID, TUNNEL_HOSTNAME, TUNNEL_CREDENTIALS\nmake tunnel-dns     Route TUNNEL_HOSTNAME to TUNNEL_ID\n\nConfigure .env and read README.md for a permanent URL.\nNo make? Run node scripts/run.mjs <command> instead.`);
-    console.log('\nFinance & Docker:\nmake backup         Snapshot the local SQLite database\nmake docker-up      Start app + shared SQLite data directory\nmake docker-backup  Save Docker database snapshot to backups/\nmake docker-down    Stop containers, preserve shared database files\nmake docker-tunnel  Docker app + fixed-hostname tunnel\nmake docker-check   Test backup and container recreation in an isolated project');
+    console.log(`OrganizeWedding (ever after.) — make targets:
+
+  make start          Start app + share on https://goosehat.com/organizeWedding and alert LINE
+  make start-local    Start only the local app in background (http://127.0.0.1:3001/organizeWedding/)
+  make cf-setup       One-time Cloudflare login + DNS setup for goosehat.com/organizeWedding
+  make share          Alias for make start (https://goosehat.com/organizeWedding)
+  make quick          Start a temporary trycloudflare.com/organizeWedding quick tunnel
+  make stop           Stop the app and tunnel (and alert LINE)
+  make status         Show background app, tunnel, and security guard status
+  make logs           Show the tunnel and app logs
+  make tunnel-stop    Stop only the tunnel
+  make tunnel-status  Show tunnel status
+  make dev            Run server in watch mode (foreground)
+  make server         Run local server in foreground
+  make test           Run syntax checks and unit/integration tests
+  make backup         Snapshot the local SQLite database
+  make notify         Send a manual LINE message: make notify MESSAGE="..."
+  make notify-start   Enable LINE notifications (on make start / make stop)
+  make notify-stop    Disable LINE notifications (emergency security alerts stay ON)
+  make notify-status  Check LINE notification status and LINE OA bot
+  make env            Create .env from .env.example if missing
+  make clean          Remove runtime state (.run) — preserves data/ and backups/
+
+  Docker Compose (optional):
+  make docker-up      Build and start app container
+  make docker-down    Stop Docker containers (preserves data/)
+  make docker-logs    Follow Docker logs
+  make docker-backup  Save Docker database snapshot to backups/
+  make docker-tunnel  Docker app + cloudflared tunnel container
+  make docker-check   Test backup and container recreation in an isolated project
+
+  Change the port with:  make start PORT=3005`);
+  } else if (command === 'env') {
+    const dest = join(root, '.env');
+    if (existsSync(dest)) {
+      console.log('.env already exists');
+    } else {
+      copyFileSync(join(root, '.env.example'), dest, constants.COPYFILE_EXCL);
+      console.log('Created .env from .env.example — configure LINE_CHANNEL_ACCESS_TOKEN and Cloudflare settings');
+    }
+  } else if (command === 'logs') {
+    const tunnelLog = join(root, '.run', 'tunnel.log');
+    const appLog = join(root, '.run', 'app.log');
+    if (!existsSync(tunnelLog) && !existsSync(appLog)) {
+      console.log('No logs yet (.run/app.log or .run/tunnel.log)');
+    } else {
+      if (existsSync(appLog)) {
+        console.log('=== .run/app.log ===');
+        process.stdout.write(readFileSync(appLog, 'utf8'));
+      }
+      if (existsSync(tunnelLog)) {
+        console.log('\n=== .run/tunnel.log ===');
+        process.stdout.write(readFileSync(tunnelLog, 'utf8'));
+      }
+    }
+  } else if (command === 'clean') {
+    const runDir = join(root, '.run');
+    if (existsSync(runDir)) {
+      rmSync(runDir, { recursive: true, force: true });
+      console.log('removed .run/');
+    } else {
+      console.log('Nothing to clean (.run/ does not exist)');
+    }
   } else if (command === 'configure') {
     const tunnel = required('TUNNEL_ID');
     const hostname = required('TUNNEL_HOSTNAME');

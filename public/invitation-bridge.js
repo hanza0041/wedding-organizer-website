@@ -2,13 +2,15 @@
 (() => {
   const script = document.currentScript;
   if (!script) return;
-  const planner = new URL(script.src).origin;
+  const scriptUrl = new URL(script.src);
+  const planner = scriptUrl.origin;
+  const plannerPath = scriptUrl.pathname.replace(/\/invitation-bridge\.js$/, '/');
   const connect = () => {
     let destination = null;
     try {
       const candidate = new URL(new URL(location.href).searchParams.get('rsvp'));
       const token = new URLSearchParams(candidate.hash.slice(1)).get('guest');
-      if (candidate.origin === planner && candidate.pathname === '/' && ['https:', 'http:'].includes(candidate.protocol) && token && /^[A-Za-z0-9_-]{32}$/.test(token)) destination = candidate.href;
+      if (candidate.origin === planner && candidate.pathname === plannerPath && ['https:', 'http:'].includes(candidate.protocol) && token && /^[A-Za-z0-9_-]{32}$/.test(token)) destination = candidate.href;
     } catch {}
     document.querySelectorAll('a[data-wedding-rsvp]').forEach(link => {
       link.hidden = !destination;

@@ -16,7 +16,7 @@
     "test:browser": "node scripts/browser-check.mjs",
     "test:docker": "node scripts/docker-check.mjs",
     "backup": "node scripts/backup.mjs",
-    "share": "node scripts/run.mjs quick",
+    "share": "node scripts/run.mjs share",
     "share:fixed": "node scripts/run.mjs named"
   },
   "dependencies": {

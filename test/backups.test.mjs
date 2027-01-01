@@ -26,3 +26,45 @@ test('automatic daily backups retain old rows and files, restore to a new DB and
     backups.stop(); db.close(); assert.equal(dirname(resolve(directory)), resolve(tmpdir())); assert.ok(relative(resolve(tmpdir()), resolve(directory)).startsWith('everafter-backups-')); rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('hourly backups run once per Bangkok hour, prune only old hourly snapshots, and preserve daily and manual backups', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'everafter-hourly-'));
+  const filename = join(directory, 'wedding.sqlite');
+  const backupDir = join(directory, 'backups');
+  const db = new DatabaseSync(filename);
+  db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE TABLE items(id INTEGER PRIMARY KEY, name TEXT); INSERT INTO items VALUES(1, 'v1');");
+  let now = new Date('2026-12-26T04:10:00Z'); // 11:10 Asia/Bangkok
+  const backups = createBackups(db, filename, { directory: backupDir, now: () => now, intervalMinutes: 60, keepHourly: 2 });
+  try {
+    const manual = await backups.create('manual');
+    await backups.tick(); // creates daily:2026-12-26 + hourly:2026-12-26T11
+    assert.equal(backups.list().length, 3);
+    assert.ok(backups.list().some(b => b.reason === 'daily:2026-12-26'));
+    assert.ok(backups.list().some(b => b.reason === 'hourly:2026-12-26T11'));
+
+    // Same hour should not create a duplicate
+    now = new Date('2026-12-26T04:55:00Z'); // 11:55 Bangkok
+    await backups.tick();
+    assert.equal(backups.list().length, 3);
+
+    // Next hour creates a new hourly snapshot
+    db.prepare('INSERT INTO items VALUES(2, ?)').run('v2');
+    now = new Date('2026-12-26T05:05:00Z'); // 12:05 Bangkok
+    await backups.tick();
+    assert.equal(backups.list().length, 4);
+
+    // Third hour triggers pruning of oldest hourly snapshot while keeping manual & daily
+    now = new Date('2026-12-26T06:05:00Z'); // 13:05 Bangkok
+    await backups.tick();
+    const reasons = backups.list().map(b => b.reason);
+    assert.ok(reasons.includes('manual'));
+    assert.ok(reasons.includes('daily:2026-12-26'));
+    assert.equal(reasons.filter(r => r.startsWith('hourly:')).length, 2);
+    assert.ok(!reasons.includes('hourly:2026-12-26T11'));
+    assert.ok(existsSync(join(backupDir, manual.name)));
+  } finally {
+    backups.stop();
+    db.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

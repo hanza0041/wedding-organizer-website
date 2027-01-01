@@ -3,6 +3,7 @@ backups/
 offsite-staging/
 .env
 .cloudflared/
+.run/
 node_modules/
 *.log
 test-artifacts/

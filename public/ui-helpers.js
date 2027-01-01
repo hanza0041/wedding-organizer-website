@@ -57,3 +57,16 @@ export function cents(value) {
 export function modalMarkup(title, subtitle, content) {
   return `<div class="modal-head"><div><h2 id="modal-title">${esc(title)}</h2><p>${esc(subtitle)}</p></div><button type="button" class="icon-btn" data-modal-action="close" aria-label="ปิดหน้าต่าง">${icon('close')}</button></div><div class="modal-body">${content}</div>`;
 }
+
+export const appBase = (() => {
+  try {
+    if (typeof location !== 'undefined' && location.pathname) {
+      return location.pathname.replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+    }
+  } catch {}
+  return '';
+})();
+export const homePath = () => `${appBase}/`;
+export const apiUrl = path => `${appBase}/api/${String(path).replace(/^\/+/, '')}`;
+export const assetUrl = path => `${appBase}/${String(path).replace(/^\/+/, '')}`;
+export const appOrigin = () => `${typeof location !== 'undefined' ? location.origin : ''}${appBase}`;

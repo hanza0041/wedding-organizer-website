@@ -1,5 +1,6 @@
 import { plannedSeats } from './guest-utils.js';
 import { statusBadge, highlightedText } from './semantic-ui.js';
+import { apiUrl } from './ui-helpers.js';
 
 const collator = new Intl.Collator('th', { numeric: true, sensitivity: 'base' });
 const normalize = text => String(text || '').normalize('NFKC').trim().toLowerCase();
@@ -49,7 +50,7 @@ export function createSeatingViews({ esc, button, can, render, guestChip }) {
       const known = new Set(data.tables.map(t => t.id));
       const unassigned = byName(data.guests.filter(g => !known.has(g.tableId) && g.rsvp !== 'no' && matches(g, 'ยังไม่จัดโต๊ะ', search)));
       const unassignedTotal = data.guests.filter(g => !known.has(g.tableId) && g.rsvp !== 'no').length;
-      return `<div class="seating-view-actions">${can('tables') ? button('new', 'เพิ่มโต๊ะ', 'tables') : ''}${button('tab', 'ดูสถานะแขกแยกตามโต๊ะ', 'seating-status')}${can('tables') ? '<a class="btn" href="/api/documents/seating" target="_blank" rel="noopener">เปิด PDF ผังโต๊ะส่งสถานที่</a>' : ''}</div>
+      return `<div class="seating-view-actions">${can('tables') ? button('new', 'เพิ่มโต๊ะ', 'tables') : ''}${button('tab', 'ดูสถานะแขกแยกตามโต๊ะ', 'seating-status')}${can('tables') ? `<a class="btn" href="${apiUrl('documents/seating')}" target="_blank" rel="noopener">เปิด PDF ผังโต๊ะส่งสถานที่</a>` : ''}</div>
         <p class="hint">หน้านี้ใช้จัดที่นั่ง กดชื่อเพื่อเลือกหรือย้ายโต๊ะ หรือลากลงโต๊ะที่ยังมีที่ว่าง โต๊ะเต็มตามร่างจะพับเก็บไว้</p>
         <form id="x-seating-filter" class="seating-filter"><label>ค้นแขกหรือโต๊ะ<input type="search" name="search" value="${esc(workSearch)}" placeholder="ชื่อแขกหรือชื่อโต๊ะ"></label><button type="submit" class="btn primary">ค้นหา</button>${button('seating-clear', 'ล้างค้นหา')}</form>
         <div class="seating-overview" role="status"><span>ยังไม่จัดโต๊ะ <strong>${unassignedTotal}</strong> รายชื่อ</span><span>โต๊ะยังมีที่ว่าง <strong>${all.filter(t => !t.full && !t.over).length}</strong> โต๊ะ</span><span>เต็มตามร่าง <strong>${all.filter(t => t.full).length}</strong> โต๊ะ</span></div>
